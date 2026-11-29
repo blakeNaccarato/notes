@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App()
+app = marimo.App(width="full")
 
 with app.setup:
     from collections.abc import Iterable
@@ -9,6 +9,7 @@ with app.setup:
     from datetime import date, datetime
     from functools import reduce
     from io import StringIO
+    from itertools import chain
     from json import dumps, loads
     from operator import add
     from pathlib import Path
@@ -21,6 +22,8 @@ with app.setup:
     from marimo._output.hypertext import Html
     from marimo._output.mime import MIME
     from marimo._plugins.core.web_component import JSONType
+    from marimo._plugins.ui._core.ui_element import UIElement
+    from marimo._plugins.ui._impl.tables.table_manager import TableCell
     from marimo._plugins.ui._impl.utils.dataframe import ListOrTuple
     from more_itertools import one
     from narwhals._native import IntoDataFrame, IntoLazyFrame
@@ -40,11 +43,11 @@ with app.setup:
     from notes_pipeline.data import get_data
 
     data = get_data(Path.cwd())
-    mo.json(data)
+    mo.vstack(items=[mo.md("# Plan week"), mo.json(data)])
 
 
 @app.function
-def disp(
+def tables(
     **kwds: ListOrTuple[str | int | float | bool | MIME | None]
     | ListOrTuple[dict[str, JSONType]]
     | dict[str, ListOrTuple[JSONType]]
@@ -52,10 +55,38 @@ def disp(
     | dict[str, list[Any]]
     | IntoDataFrame
     | IntoLazyFrame,
-) -> Html:
-    return mo.vstack(
-        items=[mo.ui.table(label=label, data=data) for label, data in kwds.items()]
+) -> list[
+    UIElement[
+        list[str] | list[int] | list[dict[str, Any]],
+        list[JSONType] | IntoDataFrame | list[TableCell],
+    ]
+]:
+    return [mo.ui.table(label=label, data=data) for label, data in kwds.items()]
+
+
+@app.function
+def items(**kwds: Any) -> list[Any]:
+    return list(
+        chain.from_iterable(
+            [
+                mo.Html(
+                    f'<span style="font-family: var(--marimo-text-font); font-size: 1.06rem">{key}</span>'
+                ),
+                value,
+            ]
+            for key, value in kwds.items()
+        )
     )
+
+
+@app.function
+def disp(*args: Any) -> Html:
+    return mo.vstack(items=args)
+
+
+@app.function
+def disp_row(*args: Any) -> Html:
+    return mo.hstack(items=args, justify="start")
 
 
 @app.class_definition
@@ -256,19 +287,42 @@ def demote_task(row):
     return row
 
 
+@app.function
+def get_parent(row) -> str:
+    task = row.to_dict()
+    path = data["personal"] / task["path"]
+    lines = path.read_text(encoding="utf-8").splitlines(True)
+    for line in lines[task["line"] - 1 : 0 : -1]:
+        if not line.startswith("-"):
+            continue
+        return line[2:-1]
+    return ""
+
+
+@app.cell
+def _():
+    default_task_edit_limit = mo.ui.number(
+        label="Default task edit limit: ", value=10, start=0, step=1
+    )
+    return (default_task_edit_limit,)
+
+
+@app.cell
+def _(default_task_edit_limit):
+    disp(mo.md("## Config"), default_task_edit_limit)
+    return
+
+
 @app.cell
 def _():
     tasks = get_tasks()
-    disp(tasks=tasks)
+    disp(mo.md("## Tasks"), *tables(tasks=tasks))
     return (tasks,)
 
 
 @app.cell
-def _(tasks):
-    DEMOTE_TASKS = False  # ! Don't enable this unless you want to modify the vault
+def _(default_task_edit_limit, tasks):
     DEMOTE_TASKS_DONE_LATER_THAN_MONTHS_AGO = 3
-    TASKS_TO_DEMOTE = 0
-
     planned_meta_task = tasks.loc[(col("id") == "zzzzzz")]
     reprioritize_meta_task = tasks.loc[(col("id") == "xxxxxx")]
     is_planned = col("id").isin(one(planned_meta_task["deps"].str.split(",")))
@@ -288,11 +342,45 @@ def _(tasks):
             ).tz_localize("UTC")
         )
     ].sort_values("done")
-    tasks_to_demote = demotable_tasks.head(TASKS_TO_DEMOTE)
-    if DEMOTE_TASKS:
-        tasks_to_demote.apply(demote_task, axis="columns")
-    disp(tasks_to_demote=tasks_to_demote, demotable_tasks=demotable_tasks)
-    return do_reprioritize, is_active, is_planned
+    number_of_tasks_to_demote = mo.ui.number(
+        label="Tasks to demote: ",
+        value=default_task_edit_limit.value,
+        start=-1,
+        step=1,
+        stop=100,
+    )
+    return (
+        demotable_tasks,
+        do_reprioritize,
+        is_active,
+        is_planned,
+        number_of_tasks_to_demote,
+    )
+
+
+@app.cell
+def _(demotable_tasks, number_of_tasks_to_demote):
+    tasks_to_demote = (
+        demotable_tasks.head(number_of_tasks_to_demote.value)
+        if number_of_tasks_to_demote.value
+        else demotable_tasks
+    )
+    demote_tasks = mo.ui.button(
+        label="Demote",
+        kind="danger",
+        on_click=lambda _value: tasks_to_demote.apply(demote_task, axis="columns"),
+    )
+    return demote_tasks, tasks_to_demote
+
+
+@app.cell
+def _(demotable_tasks, demote_tasks, number_of_tasks_to_demote, tasks_to_demote):
+    disp(
+        mo.md("## Tasks to demote"),
+        disp_row(number_of_tasks_to_demote, demote_tasks),
+        *tables(tasks_to_demote=tasks_to_demote, demotable_tasks=demotable_tasks),
+    )
+    return
 
 
 @app.cell
@@ -301,21 +389,22 @@ def _(do_reprioritize, is_active, is_planned, tasks):
     inactive_plans = plans.loc[~is_active & (is_planned | do_reprioritize)]
     active_plans = plans.loc[is_active & is_planned]
     reprioritize = tasks.loc[is_active & do_reprioritize]
-    mo.vstack(
-        items=[
-            mo.md(
-                "No inactive plans"
-                if inactive_plans.empty
-                else dedent(f"""
-            Regular expression to strip inactive plans from `__plan/plans.md`. **NOTE: Fix any double-commas after manually find/replace!**:
+    disp(
+        mo.md("## Inactive plans"),
+        mo.md(
+            "No inactive plans"
+            if inactive_plans.empty
+            else dedent(f"""
+        Regular expression to strip inactive plans from `__plan/plans.md`. **NOTE: Fix any double-commas after manually find/replace!**:
 
-            {inactive_plans.id.str.cat(sep=",|")}
-        """)
-            ),
-            mo.ui.table(label="inactive_plans", data=inactive_plans),
-            mo.ui.table(label="active_plans", data=active_plans),
-            mo.ui.table(label="reprioritize", data=reprioritize),
-        ]
+        {inactive_plans.id.str.cat(sep=",|")}
+    """)
+        ),
+        *tables(
+            inactive_plans=inactive_plans,
+            active_plans=active_plans,
+            reprioritize=reprioritize,
+        ),
     )
     return active_plans, plans
 
@@ -341,19 +430,20 @@ def _(active_plans, is_active, tasks):
             & (col("id") != col("related_id"))
         ]
         .assign(**{
-            "related_id": col("id").mask(col("id") == "", col("related_id")),  # ruff: ignore[compare-to-empty-string]
+            "related_id": col("id").where(col("id") == "", col("related_id")),  # ruff: ignore[compare-to-empty-string]
+            "parent": lambda df: df.apply(get_parent, axis="columns"),
             "entry": (
-                col("entry").fillna("").astype(str)
+                col("parent")
+                + ": "
+                + col("entry").fillna("").astype(str)
                 + " 🆔 "
                 + col("related_id").fillna("").astype(str)
             ).str.strip(),
         })
     )
-    mo.vstack(
-        items=[
-            mo.ui.table(label="eternal_plans", data=eternal_active_plans),
-            mo.ui.table(label="related_tasks", data=related_tasks),
-        ]
+    disp(
+        mo.md("## Eternal active plans"),
+        *tables(eternal_active_plans=eternal_active_plans, related_tasks=related_tasks),
     )
     return (related_tasks,)
 
@@ -361,37 +451,34 @@ def _(active_plans, is_active, tasks):
 @app.cell
 def _(is_planned, plans):
     _planned_no_priority = plans.loc[is_planned & (col("priority") == "")]
-    mo.vstack(
-        items=[
-            mo.md(
-                "Regular expression to strip unprioritized plans from `__plan/plans.md`. **NOTE: Fix any double-commas after manually find/replace!**:"
-            ),
-            mo.md(
-                "No unprioritized plans"
-                if _planned_no_priority.empty
-                else _planned_no_priority.id.str.cat(sep=",|")
-            ),
-            mo.md(
-                'IDs to add to the "Reprioritize" meta plan (🆔 xxxxxx) in `__plan/plans.md`.:'
-            ),
-            mo.md(
-                "No unprioritized plans"
-                if _planned_no_priority.empty
-                else _planned_no_priority.id.str.cat(sep=",")
-            ),
-            mo.ui.table(label="_planned_no_priority", data=_planned_no_priority),
-        ]
+    disp(
+        mo.md("## Unprioritized"),
+        mo.md(
+            "Regular expression to strip unprioritized plans from `__plan/plans.md`. **NOTE: Fix any double-commas after manually find/replace!**:"
+        ),
+        mo.md(
+            "No unprioritized plans"
+            if _planned_no_priority.empty
+            else _planned_no_priority.id.str.cat(sep=",|")
+        ),
+        mo.md(
+            'IDs to add to the "Reprioritize" meta plan (🆔 xxxxxx) in `__plan/plans.md`.:'
+        ),
+        mo.md(
+            "No unprioritized plans"
+            if _planned_no_priority.empty
+            else _planned_no_priority.id.str.cat(sep=",")
+        ),
+        *tables(_planned_no_priority=_planned_no_priority),
     )
     return
 
 
 @app.cell
 def _(active_plans):
-    # sourcery skip: remove-redundant-if
-    DEMOTE_PLANS = False  # ! Don't enable this unless you want to modify the vault
-
     to_reset = active_plans.loc[col("priority") != col("new_priority")]
-    if DEMOTE_PLANS:  # ty: ignore[redundant-condition-strict]
+
+    def _reset_plans():
         # TODO: Remove entries from "seen_plans" if they were updated here
         data["seen_plans"].write_text(
             dumps(
@@ -403,15 +490,28 @@ def _(active_plans):
             encoding="utf-8",
         )
         to_reset.apply(update_task, axis="columns")
-    mo.ui.table(to_reset)
+
+    reset_plans = mo.ui.button(
+        label="Reset plans", kind="danger", on_click=lambda _value: _reset_plans()
+    )
+    return reset_plans, to_reset
+
+
+@app.cell
+def _(reset_plans, to_reset):
+    disp(
+        mo.md("## To reset"),
+        reset_plans,
+        mo.Html(
+            '<span style="font-family: var(--marimo-text-font); font-size: 1.06rem">to_reset</span>'
+        ),
+        *tables(to_reset=to_reset),
+    )
     return
 
 
 @app.cell
 def _(active_plans, related_tasks):
-    # sourcery skip: move-assign-in-block, use-fstring-for-concatenation
-    UPDATE_WEEK_PLAN = False  # ! Don't enable this unless you want to modify the vault
-
     day_plan = """
     - 08
     - 10
@@ -478,13 +578,19 @@ def _(active_plans, related_tasks):
     """
         + "\n".join(related_tasks["entry"].apply(lambda ser: "- " + ser))
     )
-
-    if UPDATE_WEEK_PLAN:
-        (data["personal"] / "_Ω/Snip/Week plan.md").write_text(
+    update_week_plan = mo.ui.button(
+        label="Update week plan",
+        kind="danger",
+        on_click=lambda _value: (data["personal"] / "_Ω/Snip/Week plan.md").write_text(
             encoding="utf-8", data=week_plan
-        )
+        ),
+    )
+    return update_week_plan, week_plan
 
-    mo.md(week_plan)
+
+@app.cell
+def _(update_week_plan, week_plan):
+    disp(mo.md("## Weekly plan"), update_week_plan, *items(week_plan=mo.md(week_plan)))
     return
 
 

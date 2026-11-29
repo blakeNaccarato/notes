@@ -39,3 +39,94 @@ deps = ["packages/_pipeline/pyproject.toml"]
 code = ["packages/_pipeline"]
 ignore_undeclared = ["notes", "notes_dev", "notes_pipeline", "pipeline_helper"]
 ignore_unused = ["altair"]
+
+[tool.marimo.ai]
+inline_tooltip = false # (default: true) whether to show the inline AI tooltip
+[tool.marimo.ai.models] # (default: empty) whether to enable AI models
+custom_models = []
+displayed_models = []
+
+[tool.marimo.completion]
+activate_on_typing = false # (default: true) if false, completion won't activate until the completion hotkey is entered
+signature_hint_on_typing = true # (default: false) if false, signature hint won't be shown when typing
+copilot = false # (default: false) false or one of "github", "codeium", or "custom"
+
+[tool.marimo.datasources]
+auto_discover_schemas = true # (default: true) whether to include schemas in the datasource
+auto_discover_tables = "auto" # (default: "auto") whether to include tables in the datasource
+auto_discover_columns = "auto" # (default: false) whether to include columns & table metadata in the datasource
+
+[tool.marimo.diagnostics]
+enabled = false # (default: false) if true, diagnostics will be shown in the editor
+sql_linter = true # (default: true) if true, SQL cells will have linting enabled
+
+[tool.marimo.display]
+theme = "system" # (default: "light") one of "light", "dark", or "system"
+code_editor_font_size = 14 # (default: 14) font size for the code editor
+cell_output = "below" # (default: "below") one of "above" or "below"
+default_width = "full" # (default: "medium")
+dataframes = "rich" # (default: "rich") one of "rich" or "plain"
+default_table_page_size = 10 # (default: 10) default number of rows to display in tables
+default_table_max_columns = 50 # (default: 50) default maximum number of columns to display in tables
+reference_highlighting = true # (default: true) if true, highlight reactive variable references
+custom_css = [] # (empty by default) list of paths to custom CSS files
+locale = "en-US" # (inferred by default) locale for date formatting and internationalization (e.g., "en-US", "en-GB", "de-DE")
+
+[tool.marimo.formatting]
+line_length = 88 # (default: 79) max line length
+
+[tool.marimo.keymap]
+preset = "default"
+[tool.marimo.keymap.overrides]
+
+[tool.marimo.language_servers.pylsp]
+enabled = true # (default: false) Enable/disable the Python language server
+enable_mypy = false # (default: true if installed) Type checking with mypy
+enable_ruff = true # (default: true if installed) Linting with ruff
+enable_flake8 = false # (default: false) Linting with flake8
+enable_pydocstyle = false # (default: false) Check docstring style
+enable_pylint = false # (default: false) Linting with pylint
+enable_pyflakes = false # (default: false) Syntax checking with pyflakes
+[tool.marimo.language_servers.basedpyright]
+enabled = false
+[tool.marimo.language_servers.ty]
+enabled = true
+
+[tool.marimo.package_management]
+manager = "uv" # (inferred by default) one of "pip", "rye", "uv", "poetry", or "pixi"
+
+[tool.marimo.runtime]
+auto_instantiate = true # (default: false) whether to autorun cells on editing startup
+auto_reload = "autorun" # (default: "off") "autorun" cells importing modified modules or mark stale if "lazy"
+default_auto_download = [ # (empty by default) whether to auto-download outputs to __marimo__ folders
+]
+default_sql_output = "auto" # (default: "auto")  one of "auto", "native", "polars", "lazy-polars", or "pandas"
+dotenv = [
+  ".env", # (default: ".env" if "pyproject.toml" found else "[]") list of ".env" paths to load, ignore non-existing
+]
+on_cell_change = "autorun" # (default: "autorun") whether to "autorun" if ancestors run or mark stale if "lazy"
+output_max_bytes = 100_000_000_000 # (default: $Env:MARIMO_OUTPUT_MAX_BYTES or 8_000_000) max bytes of console outputs
+reactive_tests = true # (default: true) whether to autorun pytest on cells containing only test functions and test classes
+std_stream_max_bytes = 100_000_000_000 # (default: $Env:MARIMO_OUTPUT_MAX_BYTES or 1_000_000) max bytes of cell outputs
+watcher_on_save = "autorun" # (default: "lazy") whether to "autorun" affected cells on save or mark stale if "lazy"
+
+[tool.marimo.save]
+autosave = "after_delay" # (default: "after_delay") one of "after_delay" or "off"
+autosave_delay = 1_000 # (default: 1_000) milliseconds
+format_on_save = true
+
+[tool.marimo.server]
+browser = "default"
+follow_symlink = false
+
+[tool.marimo.snippets]
+custom_paths = [] # (empty by default) paths to custom snippets directories
+include_default_snippets = true # (default: true)
+
+[tool.marimo.mcp]
+presets = []
+[tool.marimo.mcp.mcpServers]
+
+[tool.marimo.venv]
+path = "../../../../.venv"
+writable = false
