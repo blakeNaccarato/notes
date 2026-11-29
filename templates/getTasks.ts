@@ -7,7 +7,7 @@ import type { App } from "./types";
  * @param showTree showTree
  * @param showId showId
  */
-export default (id: string, showTree = false, showId = false): string => {
+export default (id: string): string => {
   const tp = (app as App).plugins.getPlugin("templater-obsidian").templater
     .current_functions_object;
   const dv = (app as App).plugins.getPlugin("dataview").api;
@@ -18,13 +18,8 @@ export default (id: string, showTree = false, showId = false): string => {
   const match = identified.text.match(/⛔\s(?<deps>[\w\d-,]+)/);
   const planned = match?.groups?.["deps"]?.split(",") ?? [];
   return tp.user.taskBlock(`
+preset plan_view
 view columns by priority
-${showTree ? "show tree" : ""}
-${showId ? "full mode" : ""}
-${showId ? "preset hide_date_fields" : ""}
-${showId ? "show due date" : ""}
-${showId ? "preset hide_non_date_fields" : ""}
-${showId ? "show id" : ""}
 hide task count
 not done
 filter by function [${planned.map((id) => `'${id}'`)}].includes(task.id)`);
