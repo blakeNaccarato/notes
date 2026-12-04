@@ -20,6 +20,8 @@ export default (id: string): string => {
   return tp.user.taskBlock(`
 preset plan_view
 view columns by priority
+hide id
+hide tags
 hide task count
 not done
 filter by function [${planned.map((id) => `'${id}'`)}].includes(task.id)`);
