@@ -1,0 +1,3 @@
+toggl/*
+!toggl/.gitignore
+!toggl/pyproject.toml

@@ -53,6 +53,7 @@ dev = [
   "snakeviz>=2.2.0",
   "sourcery>=1.46.0",
   #? For VSCode Jupyter notebooks and Data Wrangler
+  "httpx>=0.29.0",
   "ipykernel>=6.29.5",
   "pandas>=3.0.3",
   "pyarrow>=17.0.0",
@@ -103,15 +104,18 @@ constraint-dependencies = [
 [tool.uv.pip]
 python-version = "3.14"
 [tool.uv.sources]
+my-shortcuts = { workspace = true }
 notes-dev = { workspace = true }
 notes-pipeline = { workspace = true }
 pipeline-helper = { workspace = true }
+toggl = { workspace = true }
 [tool.uv.workspace]
 members = [
   "packages/_dev",
   "packages/_pipeline",
   "packages/_pipeline-helper",
   "packages/my_shortcuts",
+  "packages/toggl",
 ]
 
 [tool.coverage.report]
@@ -331,6 +335,17 @@ possibly-unresolved-reference = "ignore" # walrus narrowing issue https://github
 truthiness-test-of-none-union = "ignore" # It might be a good idea to enforce this eventually, disable for now to allow relatively safe checks like `if text`
 
 [[tool.ty.overrides]]
+include = [ # Marimo notebooks
+  "packages/_pipeline/notes_pipeline/stages/clues_by_sam.py",
+  "packages/_pipeline/notes_pipeline/stages/clues_by_sam_grammar.py",
+  "packages/_pipeline/notes_pipeline/stages/plan_week.py",
+]
+[tool.ty.overrides.rules]
+dynamic-function-decorator-return = "ignore" # Marimo doesn't annotate its decorators
+unused-ignore-comment = "ignore" # Differs in/out of Marimo
+unsound-return = "ignore" # Marimo's cell returns are usually unsound
+
+[[tool.ty.overrides]]
 include = ["packages/lookback"] # Submodule not yet using ty
 [tool.ty.overrides.rules]
 import-not-found = "ignore"
@@ -343,12 +358,6 @@ unsound-assignment = "ignore"
 unsound-return = "ignore"
 
 [[tool.ty.overrides]]
-include = [ # Marimo notebooks
-  "packages/_pipeline/notes_pipeline/stages/clues_by_sam.py",
-  "packages/_pipeline/notes_pipeline/stages/clues_by_sam_grammar.py",
-  "packages/_pipeline/notes_pipeline/stages/plan_week.py",
-]
+include = ["packages/toggl"] # Generated third-party module
 [tool.ty.overrides.rules]
-dynamic-function-decorator-return = "ignore" # Marimo doesn't annotate its decorators
-unused-ignore-comment = "ignore" # Differs in/out of Marimo
-unsound-return = "ignore" # Marimo's cell returns are usually unsound
+all = "ignore"
