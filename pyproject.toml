@@ -19,13 +19,16 @@ dependencies = [
   "aiopath>=0.6.11",
   "cappa>=0.31.0",
   "loguru>=0.7.2",
+  "marimo[lsp,sql]>=0.26.1", #! Satisfies Marimo VSCode extension requirement
   "markdown-it-py>=3.0.0",
   "marko>=2.1.2",
   "mdformat>=0.7.22",
   "mdformat-frontmatter>=2.0.8",
   "mdit-py-plugins>=0.4.0",
   "more-itertools>=10.7.0",
+  "narwhals>=2.18.0",
   "obsidiantools>=0.10.0",
+  "pandas>=3.0.3",
   "playwright>=1.51.0",
   "psutil>=7.0.0",
   "pyarrow>=17.0.0",
@@ -55,7 +58,6 @@ dev = [
   #? For VSCode Jupyter notebooks and Data Wrangler
   "httpx>=0.29.0",
   "ipykernel>=6.29.5",
-  "pandas>=3.0.3",
   "pyarrow>=17.0.0",
   "pyspark>=3.5.5",
   #? Docs
@@ -74,7 +76,6 @@ dev = [
   "sphinxcontrib-towncrier>=0.5.0a0",
   "towncrier>=24.8.0",
   #? Marimo
-  "marimo[lsp,sql]>=0.25.2", #! Satisfies Marimo VSCode extension requirement
   "ruff>=0.17.6", #! Satisfies Ruff and Marimo VSCode extension requirements
   "ty>=0.0.107", #! Satisfies Ty and Marimo VSCode extension requirements
   #? Tests
