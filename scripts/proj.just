@@ -68,12 +68,12 @@ swagger_codegen_root :=\
 [group('📒 Notes')]
 npm-build:
   npm install
-  tsc
+  npx tsc
 
 # 📒 Run NPM watcher
 [group('📒 Notes')]
 npm-watch:
-  tsc-watch --pretty
+  npx tsc-watch --pretty
 
 # 📒 Run pytest
 [group('📒 Notes')]
