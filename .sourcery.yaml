@@ -12,6 +12,8 @@ ignore:
   - "vendor"
   # Extras
   - ".*"
+  # Generated third-party module
+  - "packages/toggl"
 
 rule_settings:
   python_version: "3.14"

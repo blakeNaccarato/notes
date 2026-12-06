@@ -200,7 +200,10 @@ ignore = ["**/.*", "*:/**/.*", "*:/**/appdata"]
 
 [tool.ruff]
 cache-dir = ".cache/.ruff_cache"
-extend-exclude = ["packages/lookback"]
+extend-exclude = [
+  "packages/lookback", # Generated third-party module
+  "packages/toggl", # Submodule not yet using ty
+]
 fix = true
 output-format = "grouped"
 preview = true

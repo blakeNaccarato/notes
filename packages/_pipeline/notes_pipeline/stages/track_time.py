@@ -6,6 +6,7 @@ app = marimo.App(width="full")
 with app.setup:
     import os
     from datetime import UTC, datetime
+    from json import dumps, loads
     from pathlib import Path
     from re import MULTILINE, sub
 
@@ -22,6 +23,7 @@ with app.setup:
     from notes.markdown import MD, get_frontmatter
     from notes.mo import disp
     from notes.tasks import get_tasks
+    from notes.times import get_now
     from notes_pipeline.data import get_data
 
     INTERVAL = "10 min"
@@ -64,7 +66,9 @@ def update_rewards(path: Path, count: int = 0):
 
 @app.cell
 def _():
-    tasks = get_tasks(data)[["text", "tags", "status", "id"]]
+    tasks = get_tasks(data)[["text", "tags", "status", "id", "done"]][
+        ~col("tags").str.contains(r"#hide")
+    ]
     disp(mo.md("## Tasks"), refresh, tasks)
     return (tasks,)
 
@@ -79,18 +83,34 @@ def _(tasks):
 
 
 @app.cell
-def _(doing):
-    rewards = (
-        -5
-        if doing["tags"].str.contains("#reward").any()
-        else 0
+def _(doing, tasks):
+    today = get_now().astimezone().date()
+    done_path = data["root"] / "done.json"
+    rewards = 3 * len(
+        set(
+            done := (
+                tasks[
+                    col("id").notna()
+                    & col("done").notna()
+                    & (col("done").dt.year > 1)
+                    & (col("done").dt.year < 9_999)
+                ][col("done").dt.date == today]["id"]
+                .sort_values()
+                .tolist()
+            )
+        )
+        - set(loads(done_path.read_text(encoding="utf-8")).get(today.isoformat()) or [])
+    ) + (
+        0
+        if doing["tags"].str.contains("#break").any() or doing.empty
+        else -5
         if doing["tags"].str.contains("#reward").any()
         else 1
     )
-    description = doing["id"].str.cat(sep=", ")
-
-    disp(mo.md("## Rewards"), mo.md(f"{rewards = }"), mo.md(f"{description = }"))
-    return description, rewards
+    done_path.write_text(encoding="utf-8", data=dumps({today.isoformat(): done}))
+    update_rewards(data["personal"] / "__plan/___plan.md", rewards)
+    disp(mo.md("## Rewards"), mo.md(f"{rewards = }"))
+    return
 
 
 @app.cell
@@ -102,9 +122,9 @@ def _():
 
 
 @app.cell
-def _(description, rewards, workspace_id):
+def _(doing, workspace_id):
     current_time_entry = api.get_current_time_entry()
-    update_rewards(data["personal"] / "__plan/___plan.md", rewards)
+    description = doing["id"].str.cat(sep=", ")
     if current_time_entry and current_time_entry.description == description:
         output = [mo.md("No changes")]
     else:
