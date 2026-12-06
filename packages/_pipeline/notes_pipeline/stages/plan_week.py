@@ -20,7 +20,7 @@ with app.setup:
     from notes_pipeline.data import get_data
 
     data = get_data(Path.cwd())
-    mo.vstack(items=[mo.md("# Plan week"), mo.json(data)])
+    disp(mo.md("# Plan week"), mo.json(data))
 
 
 @app.cell
@@ -47,12 +47,12 @@ def _():
 @app.cell
 def _(default_task_edit_limit, tasks):
     DEMOTE_TASKS_DONE_LATER_THAN_MONTHS_AGO = 3
-    planned_meta_task = tasks.loc[(col("id") == "zzzzzz")]
-    reprioritize_meta_task = tasks.loc[(col("id") == "xxxxxx")]
+    planned_meta_task = tasks[(col("id") == "zzzzzz")]
+    reprioritize_meta_task = tasks[(col("id") == "xxxxxx")]
     is_planned = col("id").isin(one(planned_meta_task["deps"].str.split(",")))
     do_reprioritize = col("id").isin(one(reprioritize_meta_task["deps"].str.split(",")))
     is_active = col("cancelled").isna() & col("done").isna()
-    demotable_tasks = tasks.loc[
+    demotable_tasks = tasks[
         col("deps").isna()
         & col("id").isna()
         & col("done").notna()
@@ -110,9 +110,9 @@ def _(demotable_tasks, demote_tasks, number_of_tasks_to_demote, tasks_to_demote)
 @app.cell
 def _(do_reprioritize, is_active, is_planned, tasks):
     plans = tasks.sort_values("day", na_position="first")
-    inactive_plans = plans.loc[~is_active & (is_planned | do_reprioritize)]
-    active_plans = plans.loc[is_active & is_planned]
-    reprioritize = tasks.loc[is_active & do_reprioritize]
+    inactive_plans = plans[~is_active & (is_planned | do_reprioritize)]
+    active_plans = plans[is_active & is_planned]
+    reprioritize = tasks[is_active & do_reprioritize]
     disp(
         mo.md("## Inactive plans"),
         mo.md(
@@ -135,36 +135,30 @@ def _(do_reprioritize, is_active, is_planned, tasks):
 
 @app.cell
 def _(active_plans, is_active, tasks):
-    eternal_active_plans = active_plans.loc[
+    eternal_active_plans = active_plans[
         col("status").isin(["A", "d"]) & ~col("path").str.startswith("__")
     ]
-    related_tasks = (
-        tasks
-        .merge(
-            eternal_active_plans[["path", "id"]].rename(columns={"id": "related_id"}),
-            on="path",
-            how="left",
-            validate="many_to_one",
-        )
-        .loc[
-            is_active
-            & col("related_id").notna()
-            & ~col("path").str.startswith("__")
-            & ~col("id").isin(active_plans["id"])
-            & (col("id") != col("related_id"))
-        ]
-        .assign(**{
-            "related_id": col("id").where(col("id") == "", col("related_id")),  # ruff: ignore[compare-to-empty-string]
-            "parent": lambda df: df.apply(get_parent, data=data, axis="columns"),
-            "entry": (
-                col("parent")
-                + ": "
-                + col("entry").fillna("").astype(str)
-                + " 🆔 "
-                + col("related_id").fillna("").astype(str)
-            ).str.strip(),
-        })
-    )
+    related_tasks = tasks.merge(
+        eternal_active_plans[["path", "id"]].rename(columns={"id": "related_id"}),
+        on="path",
+        how="left",
+        validate="many_to_one",
+    )[col("related_id").notna() & (col("id") != col("related_id"))].assign(**{
+        "related_id": col("id").where(col("id") == "", col("related_id")),
+        "parent": lambda df: df.apply(get_parent, data=data, axis="columns"),
+        "entry": (
+            col("parent")
+            + ": "
+            + col("entry").fillna("").astype(str)
+            + " 🆔 "
+            + col("related_id").fillna("").astype(str)
+        ).str.strip(),
+    })[
+        is_active
+        & ~col("tags").str.contains(r"#hide")
+        & ~col("path").str.startswith("__")
+        & ~col("id").isin(active_plans["id"])
+    ]
     disp(
         mo.md("## Eternal active plans"),
         *tables(eternal_active_plans=eternal_active_plans, related_tasks=related_tasks),
@@ -174,7 +168,7 @@ def _(active_plans, is_active, tasks):
 
 @app.cell
 def _(is_planned, plans):
-    _planned_no_priority = plans.loc[is_planned & (col("priority") == "")]
+    _planned_no_priority = plans[is_planned & (col("priority") == "")]
     disp(
         mo.md("## Unprioritized"),
         mo.md(
@@ -200,7 +194,7 @@ def _(is_planned, plans):
 
 @app.cell
 def _(active_plans):
-    to_reset = active_plans.loc[col("priority") != col("new_priority")]
+    to_reset = active_plans[col("priority") != col("new_priority")]
 
     def _reset_plans():
         # TODO: Remove entries from "seen_plans" if they were updated here
@@ -266,8 +260,7 @@ def _(active_plans, related_tasks):
     ### <% `Week plan (${tp.obsidian.moment().format(tp.user.getDateFmt())})` %>
     """
         + "".join(
-            active_plans
-            .loc[col("day") != "This week"]
+            active_plans[~col("text").str.contains("Ω") & (col("day") != "This week")]
             .set_index("day")[["entry"]]
             .groupby("day")
             .agg(
@@ -292,9 +285,9 @@ def _(active_plans, related_tasks):
     - **This week**
     """
         + "\n".join(
-            active_plans.loc[col("day") == "This week"]["entry"].apply(
-                lambda ser: "- " + ser
-            )
+            active_plans[(col("day") == "This week") & ~col("text").str.contains("Ω")][
+                "entry"
+            ].apply(lambda ser: "- " + ser)
         )
         +
         # TODO: Task headers for the parent task for each related task
