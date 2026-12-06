@@ -194,6 +194,7 @@ include = [
   "packages/_pipeline",
   "packages/_pipeline-helper",
   "packages/my_shortcuts",
+  "packages/toggl",
   "scripts",
   "tests",
 ]
@@ -215,9 +216,11 @@ src = [
   "notebooks",
   "notebooks",
   "packages/_dev",
-  "packages/_pipeline",
   "packages/_pipeline-helper",
+  "packages/_pipeline",
+  "packages/lookback",
   "packages/my_shortcuts",
+  "packages/toggl",
   "scripts",
   "tests",
 ]
