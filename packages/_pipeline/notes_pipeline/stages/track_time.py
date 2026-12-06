@@ -66,11 +66,17 @@ def update_rewards(path: Path, count: int = 0):
 
 @app.cell
 def _():
+    now = get_now()
     tasks = get_tasks(data)[["text", "tags", "status", "id", "done"]][
         ~col("tags").str.contains(r"#hide")
     ]
-    disp(mo.md("## Tasks"), refresh, tasks)
-    return (tasks,)
+    disp(
+        mo.md("## Tasks"),
+        refresh,
+        mo.md(f"Last refresh: {now.astimezone().isoformat(timespec='seconds')}"),
+        tasks,
+    )
+    return now, tasks
 
 
 @app.cell
@@ -83,8 +89,8 @@ def _(tasks):
 
 
 @app.cell
-def _(doing, tasks):
-    today = get_now().astimezone().date()
+def _(doing, now, tasks):
+    today = now.astimezone().date()
     done_path = data["root"] / "done.json"
     rewards = 3 * len(
         set(
@@ -122,7 +128,7 @@ def _():
 
 
 @app.cell
-def _(doing, workspace_id):
+def _(doing, now, workspace_id):
     current_time_entry = api.get_current_time_entry()
     description = doing["id"].str.cat(sep=", ")
     if current_time_entry and current_time_entry.description == description:
@@ -138,7 +144,7 @@ def _(doing, workspace_id):
                     workspace_id=workspace_id,
                     description=description,
                     created_with=CREATED_WITH,
-                    start=utc_string(datetime.now(UTC)),
+                    start=utc_string(now),
                     duration=-1,
                 ),
                 workspace_id,
