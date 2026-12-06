@@ -117,7 +117,7 @@ hooks = [
 
 [[repos]]
 repo = "https://github.com/DavidAnson/markdownlint-cli2"
-rev = "v0.13.0"
+rev = "v0.24.2"
 [[repos.hooks]]
 priority = 2
 id = "markdownlint-cli2"

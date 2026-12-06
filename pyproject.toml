@@ -38,6 +38,7 @@ dependencies = [
   "requests>=2.32.3",
   "sqlalchemy>=2.0.49",
   "sqlmodel>=0.0.14",
+  "stamina>=26.2.0",
   "typer>=0.9.0",
   "watchdog>=4.0.1",
 ]

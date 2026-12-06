@@ -9,6 +9,7 @@ from re import sub
 from subprocess import run
 
 from pandas import CategoricalDtype, DataFrame, NaT, Series, col, read_csv, to_timedelta
+from stamina import retry
 
 from notes.times import current_tz, get_now
 
@@ -75,6 +76,24 @@ def update_task(row: Series, data: dict[str, Path]) -> Series:
     return row
 
 
+class NoTasksError(Exception):
+    pass
+
+
+@retry(on=NoTasksError)
+def get_tasks_csv() -> str:
+    if not (
+        result := run(
+            args=["obsidian", "tasks", "format=csv"],  # ruff: ignore[start-process-with-partial-path]
+            capture_output=True,
+            check=True,
+            encoding="utf-8",
+        ).stdout.strip()
+    ):
+        raise NoTasksError("No tasks")
+    return result
+
+
 def get_tasks(data: dict[str, Path]) -> DataFrame:
     last_seen: dict[str, datetime] = {
         k: datetime.fromisoformat(v)
@@ -121,14 +140,7 @@ def get_tasks(data: dict[str, Path]) -> DataFrame:
             "new_priority",
         ],
         data=read_csv(
-            StringIO(
-                run(
-                    args=["obsidian", "tasks", "format=csv"],  # ruff: ignore[start-process-with-partial-path]
-                    capture_output=True,
-                    check=True,
-                    encoding="utf-8",
-                ).stdout
-            ),
+            StringIO(get_tasks_csv()),
             header=None,
             names=["status", "text", "path", "line"],
         )
