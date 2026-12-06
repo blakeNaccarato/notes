@@ -340,6 +340,7 @@ include = [ # Marimo notebooks
   "packages/_pipeline/notes_pipeline/stages/clues_by_sam.py",
   "packages/_pipeline/notes_pipeline/stages/clues_by_sam_grammar.py",
   "packages/_pipeline/notes_pipeline/stages/plan_week.py",
+  "packages/_pipeline/notes_pipeline/stages/track_time.py",
 ]
 [tool.ty.overrides.rules]
 dynamic-function-decorator-return = "ignore" # Marimo doesn't annotate its decorators

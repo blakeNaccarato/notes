@@ -551,6 +551,10 @@
       "command": ". ./j.ps1; ./uv run --all-packages --python '3.14' marimo edit --no-token --watch --headless ${file}"
     },
     {
+      "label": "marimo-run-no-watch ⚠️ Run (No watch)",
+      "command": ". ./j.ps1; ./uv run --all-packages --python '3.14' marimo run --no-token --headless ${file}"
+    },
+    {
       "label": "marimo-run ⚠️ Run",
       "command": ". ./j.ps1; ./uv run --all-packages --python '3.14' marimo run --no-token --watch --headless ${file}"
     },

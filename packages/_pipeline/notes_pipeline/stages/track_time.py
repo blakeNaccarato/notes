@@ -7,6 +7,7 @@ with app.setup:
     import os
     from datetime import UTC, datetime
     from pathlib import Path
+    from re import MULTILINE, sub
 
     import marimo as mo
     from dotenv import load_dotenv
@@ -16,7 +17,9 @@ with app.setup:
     from toggl.api.time_entries_api import TimeEntriesApi
     from toggl.api_client import ApiClient
     from toggl.models.timeentry_payload import TimeentryPayload
+    from yaml import safe_load
 
+    from notes.markdown import MD, get_frontmatter
     from notes.mo import disp
     from notes.tasks import get_tasks
     from notes_pipeline.data import get_data
@@ -33,10 +36,7 @@ with app.setup:
     api = TimeEntriesApi(client)
     data = get_data(Path.cwd())
     refresh = mo.ui.refresh(default_interval=INTERVAL)
-    profile = MeApi(client).get_me()
-    workspace_id = profile.default_workspace_id
-
-    disp(mo.md("# Track time"), mo.json(data), profile.to_dict())
+    disp(mo.md("# Track time"), mo.json(data))
 
 
 @app.function
@@ -44,26 +44,94 @@ def utc_string(dt: datetime) -> str:
     return dt.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+@app.function
+def update_rewards(path: Path, count: int = 0):
+    text = path.read_text(encoding="utf-8")
+    if (
+        rewards := safe_load(get_frontmatter(MD.parse(text)).content).get("rewards")
+    ) is None:
+        raise ValueError("No rewards")
+    path.write_text(
+        encoding="utf-8",
+        data=sub(
+            pattern=rf"^rewards: {rewards}",
+            repl=f"rewards: {rewards + count}",
+            string=text,
+            flags=MULTILINE,
+        ),
+    )
+
+
 @app.cell
 def _():
-    if current_time_entry := api.get_current_time_entry():
-        api.patch_workspace_stop_time_entry_handler(workspace_id, current_time_entry.id)
-    if doing := (
-        get_tasks(data)
-        .loc[col("status").isin({"/", "d"}) & ~col("tags").str.contains(r"hide")]["id"]
-        .str.cat(sep=", ")
-    ):
-        running_entry = api.post_workspace_time_entries(
-            TimeentryPayload(
-                workspace_id=workspace_id,
-                description=doing,
-                created_with=CREATED_WITH,
-                start=utc_string(datetime.now(UTC)),
-                duration=-1,
+    tasks = get_tasks(data)[["text", "tags", "status", "id"]]
+    disp(mo.md("## Tasks"), refresh, tasks)
+    return (tasks,)
+
+
+@app.cell
+def _(tasks):
+    doing = tasks.loc[
+        col("status").isin({"/", "d"}) & ~col("tags").str.contains(r"#hide")
+    ]
+    disp(mo.md("## Doing"), doing)
+    return (doing,)
+
+
+@app.cell
+def _(doing):
+    rewards = (
+        -5
+        if doing["tags"].str.contains("#reward").any()
+        else 0
+        if doing["tags"].str.contains("#reward").any()
+        else 1
+    )
+    description = doing["id"].str.cat(sep=", ")
+
+    disp(mo.md("## Rewards"), mo.md(f"{rewards = }"), mo.md(f"{description = }"))
+    return description, rewards
+
+
+@app.cell
+def _():
+    profile = MeApi(client).get_me()
+    workspace_id = profile.default_workspace_id
+    disp(mo.md("## Profile"), profile.to_dict())
+    return (workspace_id,)
+
+
+@app.cell
+def _(description, rewards, workspace_id):
+    current_time_entry = api.get_current_time_entry()
+    update_rewards(data["personal"] / "__plan/___plan.md", rewards)
+    if current_time_entry and current_time_entry.description == description:
+        output = [mo.md("No changes")]
+    else:
+        if current_time_entry:
+            api.patch_workspace_stop_time_entry_handler(
+                workspace_id, current_time_entry.id
+            )
+        if description:
+            api.post_workspace_time_entries(
+                TimeentryPayload(
+                    workspace_id=workspace_id,
+                    description=description,
+                    created_with=CREATED_WITH,
+                    start=utc_string(datetime.now(UTC)),
+                    duration=-1,
+                ),
+                workspace_id,
+            )
+        output = [
+            mo.md(
+                f"{current_time_entry.description = }"
+                if current_time_entry
+                else "No current time entry."
             ),
-            workspace_id,
-        )
-    disp(refresh, doing)
+            mo.md(f"{description = }"),
+        ]
+    disp(mo.md("## Time tracking"), *output)
     return
 
 

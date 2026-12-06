@@ -37,7 +37,7 @@ dev = ["altair>=5.4.0", "colorama>=0.4.6", "dvc>=3.61.0", "rich>=14.0.0"]
 [tool.fawltydeps]
 deps = ["packages/_pipeline/pyproject.toml"]
 code = ["packages/_pipeline"]
-ignore_undeclared = ["notes", "notes_dev", "notes_pipeline", "pipeline_helper"]
+ignore_undeclared = ["notes", "notes_dev", "notes_pipeline", "pipeline_helper", "toggl"]
 ignore_unused = ["altair"]
 
 [tool.marimo.ai]
