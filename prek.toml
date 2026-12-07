@@ -108,7 +108,7 @@ repo = "builtin"
 hooks = [
   { priority = 2, id = "check-merge-conflict" },
   { priority = 2, id = "detect-private-key" },
-  { priority = 2, id = "end-of-file-fixer" },
+  { priority = 2, id = "end-of-file-fixer", exclude = '\.mustache$' },
   { priority = 2, id = "mixed-line-ending" },
   { priority = 2, id = "trailing-whitespace", args = [
     "--markdown-linebreak-ext=md",

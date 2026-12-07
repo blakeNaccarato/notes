@@ -1,3 +1,6 @@
 toggl/*
-!toggl/.gitignore
-!toggl/pyproject.toml
+!toggl/.openapi-generator-ignore
+!toggl/config.yaml
+!toggl/logback.xml
+!toggl/openapitools.json
+!toggl/templates

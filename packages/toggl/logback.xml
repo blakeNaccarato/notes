@@ -1,0 +1,15 @@
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>[%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <logger name="org.openapitools.codegen.utils.ModelUtils" level="ERROR" />
+  <logger name="org.openapitools.codegen.utils.URLPathUtils" level="ERROR" />
+  <logger name="org.openapitools.codegen.utils.ExamplesUtils" level="ERROR" />
+  <logger name="org.openapitools.codegen.DefaultCodegen" level="ERROR" />
+  <logger name="org.openapitools.codegen.languages.AbstractPythonCodegen" level="ERROR" />
+  <root level="${log.level:-WARN}">
+    <appender-ref ref="STDOUT" />
+  </root>
+</configuration>

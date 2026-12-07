@@ -1,0 +1,12 @@
+packageName: "toggl"
+projectName: "toggl"
+packageVersion: "0.0.0"
+library: "httpx"
+supportHttpxSync: "true"
+buildSystem: "hatchling"
+hideGenerationTimestamp: "true"
+files:
+  client.mustache:
+    templateType: "SupportingFiles"
+    folder: "toggl"
+    destinationFilename: "client.py"

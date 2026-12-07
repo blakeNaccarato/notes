@@ -27,42 +27,12 @@ default:
 
 # 📒 Generate Toggl package
 [script, group('📒 Notes')]
-generate_toggl:
+generate-toggl arg='':
   {{script_pre}}
-  $InformationPreference = 'Continue'
-  if (!(Test-Path ($Java = "$Env:ProgramFiles/{{java}}" -Replace '\\', '/'))) {
-    Write-Host @'
-  Could not find Java 11. On Windows. Install it by running
-  winget install --id EclipseAdoptium.Temurin.11.JRE --exact --source winget --accept-source-agreements --disable-interactivity --silent --accept-package-agreements --force
-  '@
-    return
-  }
-  if (!(Test-Path ($Dist = 'dist'))) { New-Item -ItemType Directory -Path $Dist }
-  if (!(Test-Path ($SwaggerCodegen = "$Dist/{{swagger_codegen}}"))) {
-    Get-ChildItem $Dist -Filter '{{swagger_codegen_root}}*.jar' | Remove-Item
-    Invoke-WebRequest '{{swagger_codegen_url}}' -OutFile $SwaggerCodegen
-  }
-  $Toggl = 'packages/toggl'
-  & $Java -jar $SwaggerCodegen generate --input-spec '{{toggl_api}}' --lang python --output $Toggl
-  Remove-Item '$Toggl/setup.py'
-  Rename-Item "$Toggl/swagger_client" 'toggl'
-
-java := \
-  'Eclipse Adoptium/jre-11.0.33.10001-hotspot/bin/java.exe'
-
-toggl_api :=\
-  'https://engineering.toggl.com/assets/files/api-7f35f822eed06cdaf8f52cead78fd2d5.json'
-
-swagger_codegen_url :=\
-  'https://repo1.maven.org/maven2/io/swagger/codegen/v3/' + swagger_codegen_root + '/' \
-  + env("PROJECT_SWAGGER_CODEGEN_VERSION") + '/' + swagger_codegen
-
-swagger_codegen :=\
-  swagger_codegen_root + '-' \
-  + env("PROJECT_SWAGGER_CODEGEN_VERSION") + '.jar'
-
-swagger_codegen_root :=\
-  'swagger-codegen-cli'
+  $Level = '{{arg}}' -eq '--verbose' ? 'INFO' : 'WARN'
+  $Env:JAVA_TOOL_OPTIONS = "-Dlogback.configurationFile=packages/toggl/logback.xml  -Dlog.level=$Level"
+  (npx openapi-generator-cli generate --openapitools 'packages/toggl/openapitools.json' 2>&1) -replace '^\[.*?\.json\]\s*', '' |
+    Set-Content -Path 'logs/toggl-generate.log'
 
 # 📒 Run NPM build
 [group('📒 Notes')]

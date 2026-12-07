@@ -341,6 +341,7 @@
   "[jsonc]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "[mustache]": { "files.insertFinalNewline": false },
   "[powershell]": {
     "editor.defaultFormatter": "ms-vscode.powershell",
     "editor.wordWrap": "off"

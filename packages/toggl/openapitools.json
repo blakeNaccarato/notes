@@ -1,0 +1,22 @@
+{
+  "$schema": "../../node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.28.0",
+    "generators": {
+      "toggl": {
+        "generatorName": "python",
+        "inputSpec": "https://engineering.toggl.com/assets/files/api-7f35f822eed06cdaf8f52cead78fd2d5.json",
+        "config": "packages/toggl/config.yaml",
+        "templateDir": "packages/toggl/templates",
+        "output": "packages/toggl",
+        "skipValidateSpec": true,
+        "openapiNormalizer": { "FILTER": "tag:me|time_entries" },
+        "globalProperty": {
+          "apiTests": "false",
+          "modelTests": "false"
+        }
+      }
+    }
+  }
+}

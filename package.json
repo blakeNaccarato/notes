@@ -3,6 +3,7 @@
   "devDependencies": {
     "@bitwarden/cli": "^2026.3.0",
     "@eslint/js": "^10.0.1",
+    "@openapitools/openapi-generator-cli": "^2.44.0",
     "@tsconfig/strictest": "^2.0.8",
     "@types/moment": "^2.13.0",
     "eslint": "^10.2.0",

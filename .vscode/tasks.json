@@ -240,6 +240,10 @@
       ]
     },
     {
+      "label": "proj::generate-toggl 📒 Generate Toggl package",
+      "command": "./j.ps1 proj::generate-toggl"
+    },
+    {
       "label": "proj: remove empty data folders",
       "command": "Get-ChildItem -Path ./data -Recurse -Directory | Where-Object { (Get-ChildItem -Path $_ -Recurse -File | Measure-Object).Count -eq 0 } | Remove-Item -Recurse -Force",
       "icon": { "id": "terminal-powershell" }

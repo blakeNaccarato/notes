@@ -6,27 +6,31 @@ app = marimo.App(width="full")
 with app.setup:
     from datetime import UTC, datetime
     from json import dumps, loads
+    from os import environ
     from pathlib import Path
     from re import MULTILINE, sub
 
     import marimo as mo
+    from dotenv import load_dotenv
     from pandas import col
     from yaml import safe_load
 
-    from notes.apis import Toggl
     from notes.markdown import MD, get_frontmatter
     from notes.mo import disp
     from notes.tasks import get_tasks
     from notes.times import get_now
     from notes_pipeline.data import get_data
+    from toggl.client import Toggl
     from toggl.models.timeentry_payload import TimeentryPayload
 
     INTERVAL = "10 min"
     CREATED_WITH = "api"
 
+    load_dotenv()
+
     data = get_data(Path.cwd())
     refresh = mo.ui.refresh(default_interval=INTERVAL)
-    toggl = Toggl.get()
+    toggl = Toggl(environ["TOGGL_TOKEN"])
     disp(mo.md("# Track time"), mo.json(data))
 
 
@@ -110,33 +114,35 @@ def _(doing, now, tasks):
 
 @app.cell
 def _():
-    profile = toggl.me.get_me()
+    profile = toggl.me.get_me_sync()
     workspace_id = profile.default_workspace_id
+    if not workspace_id:
+        raise ValueError("No workspace")
     disp(mo.md("## Profile"), profile.to_dict())
     return (workspace_id,)
 
 
 @app.cell
 def _(doing, now, workspace_id):
-    current_time_entry = toggl.time_entries.get_current_time_entry()
+    current_time_entry = toggl.time_entries.get_current_time_entry_sync()
     description = doing["id"].str.cat(sep=", ")
     if current_time_entry and current_time_entry.description == description:
         output = [mo.md("No changes")]
     else:
-        if current_time_entry:
-            toggl.time_entries.patch_workspace_stop_time_entry_handler(
+        if current_time_entry and current_time_entry.id:
+            toggl.time_entries.patch_workspace_stop_time_entry_handler_sync(
                 workspace_id, current_time_entry.id
             )
         if description:
-            toggl.time_entries.post_workspace_time_entries(
-                TimeentryPayload(
+            toggl.time_entries.post_workspace_time_entries_sync(
+                workspace_id=workspace_id,
+                workspace_time_entry_post=TimeentryPayload(
                     workspace_id=workspace_id,
                     description=description,
                     created_with=CREATED_WITH,
                     start=utc_string(now),
                     duration=-1,
                 ),
-                workspace_id,
             )
         output = [
             mo.md(
