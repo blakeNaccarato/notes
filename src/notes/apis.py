@@ -1,8 +1,10 @@
 """APIs."""
 
-import os
 from dataclasses import InitVar, dataclass, field
+from os import environ
 from typing import Self
+
+from dotenv import load_dotenv
 
 from toggl import Configuration
 from toggl.api import me_api, time_entries_api
@@ -27,15 +29,12 @@ class Toggl:
 
     @classmethod
     def get(cls) -> Self:
-        return cls(get_toggl_config())
-
-
-def get_toggl_config() -> Configuration:
-    config = Configuration()
-    config.host = "https://api.track.toggl.com/api/v9"
-    config.username = os.environ["TOGGL_TOKEN"]
-    config.password = "api_token"  # ruff: ignore[hardcoded-password-string]
-    return config
+        load_dotenv()
+        config = Configuration()
+        config.host = "https://api.track.toggl.com/api/v9"
+        config.username = environ["TOGGL_TOKEN"]
+        config.password = "api_token"  # ruff: ignore[hardcoded-password-string]
+        return cls(config)
 
 
 @dataclass

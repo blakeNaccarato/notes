@@ -1,4 +1,6 @@
 {
+  //! Project config
+  "project_uri": "http://localhost:2718/",
   //! Terminal
   "terminal.integrated.defaultProfile.windows": "PowerShell", //? Use PowerShell on all platforms, facilitates running template scripts
   "terminal.integrated.defaultProfile.linux": "pwsh",

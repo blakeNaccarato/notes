@@ -10,7 +10,6 @@ with app.setup:
     from re import MULTILINE, sub
 
     import marimo as mo
-    from dotenv import load_dotenv
     from pandas import col
     from yaml import safe_load
 
@@ -25,7 +24,6 @@ with app.setup:
     INTERVAL = "10 min"
     CREATED_WITH = "api"
 
-    load_dotenv()
     data = get_data(Path.cwd())
     refresh = mo.ui.refresh(default_interval=INTERVAL)
     toggl = Toggl.get()
