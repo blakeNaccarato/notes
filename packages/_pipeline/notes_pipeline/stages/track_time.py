@@ -9,10 +9,12 @@ with app.setup:
     from os import environ
     from pathlib import Path
     from re import MULTILINE, sub
+    from typing import Annotated
 
     import marimo as mo
     from dotenv import load_dotenv
     from pandas import col
+    from pydantic import BaseModel, Field
     from yaml import safe_load
 
     from notes.markdown import MD, get_frontmatter
@@ -23,13 +25,14 @@ with app.setup:
     from toggl.client import Toggl
     from toggl.models.timeentry_payload import TimeentryPayload
 
-    INTERVAL = "10 min"
+    INTERVAL = 12
+    """Refresh interval, in minutes."""
     CREATED_WITH = "api"
 
     load_dotenv()
 
     data = get_data(Path.cwd())
-    refresh = mo.ui.refresh(default_interval=INTERVAL)
+    refresh = mo.ui.refresh(default_interval=f"{INTERVAL} min")
     toggl = Toggl(environ["TOGGL_TOKEN"])
     disp(mo.md("# Track time"), mo.json(data))
 
@@ -40,20 +43,34 @@ def utc_string(dt: datetime) -> str:
 
 
 @app.function
-def update_rewards(path: Path, count: int = 0):
+def set_rewards(path: Path, value: int):
     text = path.read_text(encoding="utf-8")
-    if (
-        rewards := safe_load(get_frontmatter(MD.parse(text)).content).get("rewards")
-    ) is None:
-        raise ValueError("No rewards")
-    path.write_text(
-        encoding="utf-8",
-        data=sub(
-            pattern=rf"^rewards: {rewards}",
-            repl=f"rewards: {rewards + count}",
-            string=text,
-            flags=MULTILINE,
-        ),
+    for k, v in {
+        "rewards": value,
+        "reward_hours": value // 60,
+        "reward_minutes": value % 60,
+    }.items():
+        text = sub(
+            pattern=rf"^{k}: \d+$", repl=f"{k}: {v}", string=text, flags=MULTILINE
+        )
+    path.write_text(encoding="utf-8", data=text)
+
+
+@app.class_definition
+class Rewards(BaseModel):
+    count: Annotated[int, Field(alias="rewards")]
+    bonus_ratio: Annotated[int, Field(alias="reward_bonus_ratio")]
+    earning_ratio: Annotated[int, Field(alias="reward_earning_ratio")]
+
+
+@app.function
+def get_plan_frontmatter():
+    return safe_load(
+        get_frontmatter(
+            MD.parse(
+                (data["personal"] / "__plan/___plan.md").read_text(encoding="utf-8")
+            )
+        ).content
     )
 
 
@@ -85,7 +102,8 @@ def _(tasks):
 def _(doing, now, tasks):
     today = now.astimezone().date()
     done_path = data["root"] / "done.json"
-    rewards = 3 * len(
+    rewards = Rewards(**get_plan_frontmatter())
+    tasks_done_in_interval = len(
         set(
             done := (
                 tasks[
@@ -99,16 +117,19 @@ def _(doing, now, tasks):
             )
         )
         - set(loads(done_path.read_text(encoding="utf-8")).get(today.isoformat()) or [])
-    ) + (
+    )
+    rewards_during_interval = rewards.bonus_ratio * tasks_done_in_interval + (
         0
         if doing["tags"].str.contains("#break").any() or doing.empty
-        else -5
+        else -INTERVAL
         if doing["tags"].str.contains("#reward").any()
-        else 1
+        else INTERVAL // rewards.earning_ratio
     )
     done_path.write_text(encoding="utf-8", data=dumps({today.isoformat(): done}))
-    update_rewards(data["personal"] / "__plan/___plan.md", rewards)
-    disp(mo.md("## Rewards"), mo.md(f"{rewards = }"))
+    set_rewards(
+        data["personal"] / "__plan/___plan.md", rewards.count + rewards_during_interval
+    )
+    disp(mo.md("## Rewards"), mo.md(f"{rewards_during_interval = }"))
     return
 
 
