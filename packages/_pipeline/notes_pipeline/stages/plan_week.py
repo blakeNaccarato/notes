@@ -138,27 +138,30 @@ def _(active_plans, is_active, tasks):
     eternal_active_plans = active_plans[
         col("status").isin(["A", "d"]) & ~col("path").str.startswith("__")
     ]
-    related_tasks = tasks.merge(
-        eternal_active_plans[["path", "id"]].rename(columns={"id": "related_id"}),
-        on="path",
-        how="left",
-        validate="many_to_one",
-    )[col("related_id").notna() & (col("id") != col("related_id"))].assign(**{
-        "related_id": col("id").where(col("id") == "", col("related_id")),
-        "parent": lambda df: df.apply(get_parent, data=data, axis="columns"),
-        "entry": (
-            col("parent")
-            + ": "
-            + col("entry").fillna("").astype(str)
-            + " 🆔 "
-            + col("related_id").fillna("").astype(str)
-        ).str.strip(),
-    })[
-        is_active
-        & ~col("tags").str.contains(r"#hide")
-        & ~col("path").str.startswith("__")
-        & ~col("id").isin(active_plans["id"])
-    ]
+    if eternal_active_plans.empty:
+        related_tasks = eternal_active_plans
+    else:
+        related_tasks = tasks.merge(
+            eternal_active_plans[["path", "id"]].rename(columns={"id": "related_id"}),
+            on="path",
+            how="left",
+            validate="many_to_one",
+        )[col("related_id").notna() & (col("id") != col("related_id"))].assign(**{
+            "related_id": col("id").where(col("id") == "", col("related_id")),
+            "parent": lambda df: df.apply(get_parent, data=data, axis="columns"),
+            "entry": (
+                col("parent")
+                + ": "
+                + col("entry").fillna("").astype(str)
+                + " 🆔 "
+                + col("related_id").fillna("").astype(str)
+            ).str.strip(),
+        })[
+            is_active
+            & ~col("tags").str.contains(r"#hide")
+            & ~col("path").str.startswith("__")
+            & ~col("id").isin(active_plans["id"])
+        ]
     disp(
         mo.md("## Eternal active plans"),
         *tables(eternal_active_plans=eternal_active_plans, related_tasks=related_tasks),
