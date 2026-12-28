@@ -147,33 +147,30 @@ def _():
 def _(doing, now, workspace_id):
     current_time_entry = toggl.time_entries.get_current_time_entry_sync()
     description = doing["id"].str.cat(sep=", ")
-    if current_time_entry and current_time_entry.description == description:
-        output = [mo.md("No changes")]
-    else:
-        if current_time_entry and current_time_entry.id:
-            toggl.time_entries.patch_workspace_stop_time_entry_handler_sync(
-                workspace_id, current_time_entry.id
-            )
-        if description:
-            toggl.time_entries.post_workspace_time_entries_sync(
+    if current_time_entry and current_time_entry.id and not description:
+        toggl.time_entries.patch_workspace_stop_time_entry_handler_sync(
+            workspace_id, current_time_entry.id
+        )
+        output = mo.md("Stopped task")
+    if current_time_entry and description == current_time_entry.description:
+        output = mo.md("No changes")
+    if (current_time_entry and description != current_time_entry.description) or (
+        not current_time_entry and description
+    ):
+        toggl.time_entries.post_workspace_time_entries_sync(
+            workspace_id=workspace_id,
+            workspace_time_entry_post=TimeentryPayload(
                 workspace_id=workspace_id,
-                workspace_time_entry_post=TimeentryPayload(
-                    workspace_id=workspace_id,
-                    description=description,
-                    created_with=CREATED_WITH,
-                    start=utc_string(now),
-                    duration=-1,
-                ),
-            )
-        output = [
-            mo.md(
-                f"{current_time_entry.description = }"
-                if current_time_entry
-                else "No current time entry."
+                description=description,
+                created_with=CREATED_WITH,
+                start=utc_string(now),
+                duration=-1,
             ),
-            mo.md(f"{description = }"),
-        ]
-    disp(mo.md("## Time tracking"), *output)
+        )
+        output = mo.md("Changed task")
+    if not current_time_entry:
+        output = mo.md("No task")
+    disp(mo.md("## Time tracking"), output)
     return
 
 
