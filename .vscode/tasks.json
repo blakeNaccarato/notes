@@ -410,7 +410,7 @@
     },
     {
       "label": "tool-pytest-fast 🧪 pytest fast (pytest -m 'not slow' ...)",
-      "command": "./j.ps1 tool-pytest ${input:args}"
+      "command": "./j.ps1 tool-pytest-fast ${input:args}"
     },
     {
       "label": "tool-docs-preview 📖 preview docs",

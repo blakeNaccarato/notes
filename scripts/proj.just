@@ -45,16 +45,11 @@ npm-build:
 npm-watch:
   npx tsc-watch --pretty
 
-# 📒 Run pytest
-[group('📒 Notes')]
-run-pytest:
-  uv run pytest -m 'not slow' --instafail --testmon-forceselect --cov-append --cov-config pyproject.toml --cov-report xml --no-header --no-summary --disable-warnings --tb native --capture no --verbosity 3
-
 # 📒 Run tests when Python sources or tests change
 [group('📒 Notes')]
 watch-src-and-tests:
   uv run watchfiles --ignore-permission-denied --filter python \
-    'pwsh {{j}} proj::run-pytest' 'src' 'tests'
+    'pwsh {{j}} tool-pytest-fast' 'src' 'tests'
 
 # 📒 Format Typescript template sources
 [group('📒 Notes')]
