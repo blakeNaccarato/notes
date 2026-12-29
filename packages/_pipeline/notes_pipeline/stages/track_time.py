@@ -145,18 +145,20 @@ def _():
 
 @app.cell
 def _(doing, now, workspace_id):
+    output = mo.md("No changes")
     current_time_entry = toggl.time_entries.get_current_time_entry_sync()
     description = doing["id"].str.cat(sep=", ")
     if current_time_entry and current_time_entry.id and not description:
+        output = mo.md("Stopped task")
         toggl.time_entries.patch_workspace_stop_time_entry_handler_sync(
             workspace_id, current_time_entry.id
         )
-        output = mo.md("Stopped task")
-    if current_time_entry and description == current_time_entry.description:
-        output = mo.md("No changes")
-    if (current_time_entry and description != current_time_entry.description) or (
-        not current_time_entry and description
-    ):
+    if (
+        current_time_entry
+        and description
+        and description != current_time_entry.description
+    ) or (not current_time_entry and description):
+        output = mo.md("Changed task")
         toggl.time_entries.post_workspace_time_entries_sync(
             workspace_id=workspace_id,
             workspace_time_entry_post=TimeentryPayload(
@@ -167,9 +169,6 @@ def _(doing, now, workspace_id):
                 duration=-1,
             ),
         )
-        output = mo.md("Changed task")
-    if not current_time_entry:
-        output = mo.md("No task")
     disp(mo.md("## Time tracking"), output)
     return
 
