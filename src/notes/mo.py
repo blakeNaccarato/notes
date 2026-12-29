@@ -1,9 +1,17 @@
 """Marimo utilities."""
 
+import socket
+import time
+import webbrowser
+from contextlib import suppress
+from importlib.resources import as_file, files
 from itertools import chain
+from os import _exit
+from threading import Thread
 from typing import Any
 
-from marimo import Html, hstack, ui, vstack
+import uvicorn
+from marimo import Html, create_asgi_app, hstack, ui, vstack
 from marimo._output.mime import MIME
 from marimo._plugins.core.web_component import JSONType
 from marimo._plugins.ui._core.ui_element import UIElement
@@ -49,3 +57,43 @@ def disp(*args: Any) -> Html:
 
 def disp_row(*args: Any) -> Html:
     return hstack(items=args, justify="start")
+
+
+def run(module: str):
+    module_path = module.split(".")
+    with (
+        as_file(
+            files((module_path)[0]).joinpath(
+                *module_path[1:-1], f"{module_path[-1]}.py"
+            )
+        ) as path,
+        as_file(
+            files(module_path[0]).joinpath(*module_path[1:], "__main__.py")
+        ) as main_path,
+    ):
+        app = (
+            create_asgi_app(quiet=False, include_code=False)
+            .with_app(path="/", root=str(path if path.exists() else main_path))
+            .build()
+        )
+        host = "127.0.0.1"
+        with socket.socket() as listener:
+            listener.bind((host, 0))
+            port = listener.getsockname()[1]
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app, host=host, port=port, log_level="info", access_log=False
+            )
+        )
+
+        def open_browser_when_ready() -> None:
+            while not server.started and not server.should_exit:
+                time.sleep(0.05)
+
+            if server.started:
+                webbrowser.open(f"http://{host}:{port}/")
+
+        Thread(target=open_browser_when_ready, daemon=True).start()
+        with suppress(KeyboardInterrupt):
+            server.run()
+    _exit(0)

@@ -2131,7 +2131,6 @@ dependencies = [
     { name = "psutil" },
     { name = "pyarrow" },
     { name = "pydantic" },
-    { name = "python-dotenv" },
     { name = "pywin32" },
     { name = "pyyaml" },
     { name = "requests" },
@@ -2139,6 +2138,8 @@ dependencies = [
     { name = "sqlmodel" },
     { name = "stamina" },
     { name = "typer" },
+    { name = "uvicorn", version = "0.34.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'emscripten'" },
+    { name = "uvicorn", version = "0.55.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'emscripten'" },
     { name = "watchdog" },
 ]
 
@@ -2199,7 +2200,6 @@ requires-dist = [
     { name = "psutil", specifier = ">=7.0.0" },
     { name = "pyarrow", specifier = ">=17.0.0" },
     { name = "pydantic", specifier = ">=2.9.2" },
-    { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "pywin32", specifier = ">=310" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "requests", specifier = ">=2.32.3" },
@@ -2207,6 +2207,7 @@ requires-dist = [
     { name = "sqlmodel", specifier = ">=0.0.14" },
     { name = "stamina", specifier = ">=26.2.0" },
     { name = "typer", specifier = ">=0.9.0" },
+    { name = "uvicorn", specifier = ">=0.34.1" },
     { name = "watchdog", specifier = ">=4.0.1" },
 ]
 

@@ -15,15 +15,20 @@ set script-interpreter :=\
 #* 📒 Notes
 
 notes :=\
-  uvr + sp + quote(env("PROJECT_NAME"))
+  pre + sp + uvr + sp + quote(env("PROJECT_NAME"))
 
-notes_pre :=\
-  pre
+notes_pipeline :=\
+  uvr + sp + quote(env("PROJECT_NAME") + '-pipeline')
 
 # 📒 [DEFAULT] Run notes preamble
 [group('📒 Notes')]
 default:
-  {{notes_pre}} $Env:PATH
+  {{pre}} $Env:PATH
+
+# 📒 Run notes pipeline
+[group('📒 Notes')]
+notes-pipeline *args='--help':
+  {{notes_pipeline}} {{args}}
 
 # 📒 Generate Toggl package
 [script, group('📒 Notes')]
@@ -61,17 +66,17 @@ format-templates:
 watch-templates:
   Start-Sleep 5
   {{format_templates}}
-  {{notes_pre}} uv run watchfiles --ignore-permission-denied --target-type 'command' \
+  {{pre}} uv run watchfiles --ignore-permission-denied --target-type 'command' \
     'pwsh ./scripts/Watch-TemplateScripts.ps1' '{{compiled_templates}}'
 
 # 📒 Show the directed acyclic graph (DAG) of the DVC pipeline
 [group('📒 Notes')]
 dvc-dag:
-  {{notes_pre}} (iuv dvc dag --md) -Replace 'mermaid', '{mermaid}' | Set-Content 'docs/_static/dag.md'
+  {{pre}} (iuv dvc dag --md) -Replace 'mermaid', '{mermaid}' | Set-Content 'docs/_static/dag.md'
   markdownlint-cli2 'docs/_static/dag.md'
 
 format_templates :=\
-  notes_pre + sp + '(' \
+  pre + sp + '(' \
     + 'Get-ChildItem' \
     + sp + compiled_templates \
     + sp + '-Filter *.js' \

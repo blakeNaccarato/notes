@@ -10,11 +10,18 @@
   },
   "inputs": [
     {
-      "id": "stage",
+      "id": "dvc_stage",
       "type": "pickString",
-      "description": "stage",
+      "description": "DVC stage",
       "default": "",
       "options": ["sanitize_source_tags", "sync_personal_settings", "sync_docs"]
+    },
+    {
+      "id": "notes_pipeline_stage",
+      "type": "pickString",
+      "description": "Notes pipeline stage",
+      "default": "track-time",
+      "options": ["track-time", "plan-week"]
     },
     {
       "id": "templateOptions",
@@ -240,6 +247,10 @@
       ]
     },
     {
+      "label": "proj::notes-pipeline 📒 Run notes pipeline...",
+      "command": "./j.ps1 proj::notes-pipeline ${input:notes_pipeline_stage}"
+    },
+    {
       "label": "proj::generate-toggl 📒 Generate Toggl package",
       "command": "./j.ps1 proj::generate-toggl"
     },
@@ -257,14 +268,14 @@
       "label": "dvc: repro",
       "dependsOrder": "sequence",
       "dependsOn": ["dvc: synchronize params"],
-      "command": "dvc repro ${input:stage}",
+      "command": "dvc repro ${input:dvc_stage}",
       "icon": { "id": "graph" }
     },
     {
       "label": "dvc: repro force",
       "dependsOrder": "sequence",
       "dependsOn": ["dvc: synchronize params"],
-      "command": "dvc repro --force ${input:stage}",
+      "command": "dvc repro --force ${input:dvc_stage}",
       "icon": { "id": "graph" }
     },
     {

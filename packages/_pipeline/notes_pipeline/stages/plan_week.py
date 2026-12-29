@@ -19,6 +19,34 @@ with app.setup:
     from notes.times import get_now
     from notes_pipeline.data import get_data
 
+    USED_COLS = [
+        "status",
+        "text",
+        "path",
+        "line",
+        "tags",
+        "id",
+        "deps",
+        "priority",
+        "cancelled",
+        "done",
+        "entry",
+        "day",
+        "new_priority",
+    ]
+    UNUSED_COLS = [
+        "task",
+        "recurs",
+        "created",
+        "starts",
+        "scheduled",
+        "due",
+        "after",
+        "last_seen",
+        "last_planned",
+    ]
+
+    refresh = mo.ui.refresh()
     data = get_data(Path.cwd())
     disp(mo.md("# Plan week"), mo.json(data))
 
@@ -39,8 +67,8 @@ def _(default_task_edit_limit):
 
 @app.cell
 def _():
-    tasks = get_tasks(data)
-    disp(mo.md("## Tasks"), *tables(tasks=tasks))
+    tasks = get_tasks(data)[USED_COLS]
+    disp(disp_row(refresh, mo.md("## Tasks")), *tables(tasks=tasks))
     return (tasks,)
 
 
@@ -100,7 +128,7 @@ def _(demotable_tasks, number_of_tasks_to_demote):
 @app.cell
 def _(demotable_tasks, demote_tasks, number_of_tasks_to_demote, tasks_to_demote):
     disp(
-        mo.md("## Tasks to demote"),
+        disp_row(refresh, mo.md("## Tasks to demote")),
         disp_row(number_of_tasks_to_demote, demote_tasks),
         *tables(tasks_to_demote=tasks_to_demote, demotable_tasks=demotable_tasks),
     )
@@ -114,7 +142,7 @@ def _(do_reprioritize, is_active, is_planned, tasks):
     active_plans = plans[is_active & is_planned]
     reprioritize = tasks[is_active & do_reprioritize]
     disp(
-        mo.md("## Inactive plans"),
+        disp_row(refresh, mo.md("## Inactive plans")),
         mo.md(
             "No inactive plans"
             if inactive_plans.empty
@@ -136,7 +164,10 @@ def _(do_reprioritize, is_active, is_planned, tasks):
 @app.cell
 def _(active_plans, is_active, tasks):
     eternal_active_plans = active_plans[
-        col("status").isin(["A", "d"]) & ~col("path").str.startswith("__")
+        col("status").isin(["A", "d"])
+        & ~col("path").str.startswith("__plan")
+        & ~col("path").str.startswith("_Ω")
+        & ~col("path").str.startswith("_templater-scripts")
     ]
     if eternal_active_plans.empty:
         related_tasks = eternal_active_plans
@@ -163,7 +194,7 @@ def _(active_plans, is_active, tasks):
             & ~col("id").isin(active_plans["id"])
         ]
     disp(
-        mo.md("## Eternal active plans"),
+        disp_row(refresh, mo.md("## Eternal active plans")),
         *tables(eternal_active_plans=eternal_active_plans, related_tasks=related_tasks),
     )
     return (related_tasks,)
@@ -173,9 +204,9 @@ def _(active_plans, is_active, tasks):
 def _(is_planned, plans):
     _planned_no_priority = plans[is_planned & (col("priority") == "")]
     disp(
-        mo.md("## Unprioritized"),
+        disp_row(refresh, mo.md("## Unprioritized")),
         mo.md(
-            "Regular expression to strip unprioritized plans from `__plan/plans.md`. **NOTE: Fix any double-commas after manually find/replace!**:"
+            "Regular expression to strip unprioritized plans from `__plan/plans.md`. **NOTE: Fix trailing commas or `⛔ ` with no IDs after manually find/replace!**:"
         ),
         mo.md(
             "No unprioritized plans"
@@ -221,7 +252,7 @@ def _(active_plans):
 @app.cell
 def _(reset_plans, to_reset):
     disp(
-        mo.md("## To reset"),
+        disp_row(refresh, mo.md("## To reset")),
         reset_plans,
         mo.Html(
             '<span style="font-family: var(--marimo-text-font); font-size: 1.06rem">to_reset</span>'
@@ -311,7 +342,11 @@ def _(active_plans, related_tasks):
 
 @app.cell
 def _(update_week_plan, week_plan):
-    disp(mo.md("## Weekly plan"), update_week_plan, *items(week_plan=mo.md(week_plan)))
+    disp(
+        disp_row(refresh, mo.md("## Weekly plan")),
+        update_week_plan,
+        *items(week_plan=mo.md(week_plan)),
+    )
     return
 
 

@@ -32,7 +32,7 @@ dependencies = [
 [dependency-groups]
 dev = ["altair>=5.4.0", "colorama>=0.4.6", "dvc>=3.61.0", "rich>=14.0.0"]
 [project.scripts]
-"copier-pipeline-pipeline" = "copier_pipeline_pipeline.__main__:main"
+"notes-pipeline" = "notes_pipeline.__main__:main"
 
 [tool.fawltydeps]
 deps = ["packages/_pipeline/pyproject.toml"]

@@ -28,9 +28,28 @@ with app.setup:
     INTERVAL = 12
     """Refresh interval in minutes."""
     CREATED_WITH = "api"
+    USED_COLS = ["status", "text", "tags", "id", "done"]
+    UNUSED_COLS = [
+        "path",
+        "line",
+        "deps",
+        "task",
+        "priority",
+        "recurs",
+        "created",
+        "starts",
+        "scheduled",
+        "due",
+        "cancelled",
+        "after",
+        "last_seen",
+        "entry",
+        "day",
+        "last_planned",
+        "new_priority",
+    ]
 
     load_dotenv()
-
     data = get_data(Path.cwd())
     refresh = mo.ui.refresh(default_interval=f"{INTERVAL} min")
     toggl = Toggl(environ["TOGGL_TOKEN"])
@@ -73,9 +92,7 @@ def get_plan_frontmatter(path: Path):
 @app.cell
 def _():
     now = get_now()
-    tasks = get_tasks(data)[["text", "tags", "status", "id", "done"]][
-        ~col("tags").str.contains(r"#hide")
-    ]
+    tasks = get_tasks(data)[USED_COLS][~col("tags").str.contains(r"#hide")]
     disp(
         mo.md("## Tasks"),
         refresh,
