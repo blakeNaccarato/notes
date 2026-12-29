@@ -26,7 +26,7 @@ with app.setup:
     from toggl.models.timeentry_payload import TimeentryPayload
 
     INTERVAL = 12
-    """Refresh interval, in minutes."""
+    """Refresh interval in minutes."""
     CREATED_WITH = "api"
 
     load_dotenv()
@@ -64,13 +64,9 @@ class Rewards(BaseModel):
 
 
 @app.function
-def get_plan_frontmatter():
+def get_plan_frontmatter(path: Path):
     return safe_load(
-        get_frontmatter(
-            MD.parse(
-                (data["personal"] / "__plan/___plan.md").read_text(encoding="utf-8")
-            )
-        ).content
+        get_frontmatter(MD.parse(path.read_text(encoding="utf-8"))).content
     )
 
 
@@ -100,9 +96,10 @@ def _(tasks):
 
 @app.cell
 def _(doing, now, tasks):
-    today = now.astimezone().date()
+    plan_path = data["personal"] / "__plan/___plan.md"
     done_path = data["root"] / "done.json"
-    rewards = Rewards(**get_plan_frontmatter())
+    today = now.astimezone().date()
+    rewards = Rewards(**get_plan_frontmatter(plan_path))
     tasks_done_in_interval = len(
         set(
             done := (
@@ -126,9 +123,7 @@ def _(doing, now, tasks):
         else INTERVAL // rewards.earning_ratio
     )
     done_path.write_text(encoding="utf-8", data=dumps({today.isoformat(): done}))
-    set_rewards(
-        data["personal"] / "__plan/___plan.md", rewards.count + rewards_during_interval
-    )
+    set_rewards(plan_path, rewards.count + rewards_during_interval)
     disp(mo.md("## Rewards"), mo.md(f"{rewards_during_interval = }"))
     return
 
@@ -148,8 +143,10 @@ def _(doing, now, workspace_id):
     output = mo.md("No changes")
     current_time_entry = toggl.time_entries.get_current_time_entry_sync()
     description = doing["id"].str.cat(sep=", ")
-    if current_time_entry and current_time_entry.id and not description:
+    if current_time_entry and not description:
         output = mo.md("Stopped task")
+        if not current_time_entry.id:
+            raise ValueError("Current time entry has no ID")
         toggl.time_entries.patch_workspace_stop_time_entry_handler_sync(
             workspace_id, current_time_entry.id
         )
@@ -162,9 +159,9 @@ def _(doing, now, workspace_id):
         toggl.time_entries.post_workspace_time_entries_sync(
             workspace_id=workspace_id,
             workspace_time_entry_post=TimeentryPayload(
+                created_with=CREATED_WITH,
                 workspace_id=workspace_id,
                 description=description,
-                created_with=CREATED_WITH,
                 start=utc_string(now),
                 duration=-1,
             ),
