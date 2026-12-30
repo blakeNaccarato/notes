@@ -97,8 +97,10 @@
     "source.unusedImports": "never"
   },
   "notebook.codeActionsOnSave": {
-    "notebook.source.fixAll.ruff": "explicit", //! Omitting `notebook.<...>` leads to unexpected behavior
-    "notebook.source.organizeImports.ruff": "explicit", //! Omitting `notebook.<...>` leads to unexpected behavior
+    // "source.fixAll.ruff": "never",  //! Setting this leads to unexpected behavior
+    // "source.organizeImports.ruff": "never",  //! Setting this leads to unexpected behavior
+    "notebook.source.fixAll.ruff": "explicit", //! Set this instead
+    "notebook.source.organizeImports.ruff": "explicit", //! Set this instead
     "source.addTypeAnnotation": "never",
     "source.aiTypeAnnotations": "never",
     "source.convertImportFormat": "never",
@@ -108,10 +110,8 @@
     "source.fixAll.markdownlint": "explicit",
     "source.fixAll.prettier": "explicit",
     "source.fixAll.pylance": "never",
-    "source.fixAll.ruff": "never",
     "source.fixAll": "never",
     "source.optionalMemberAccessAssert": "never",
-    "source.organizeImports.ruff": "never",
     "source.organizeLinkDefinitions": "explicit",
     "source.renameShadowedStdlibImports": "never",
     "source.sort.json": "never",

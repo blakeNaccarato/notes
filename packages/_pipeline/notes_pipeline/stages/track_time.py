@@ -25,7 +25,7 @@ with app.setup:
     from toggl.client import Toggl
     from toggl.models.timeentry_payload import TimeentryPayload
 
-    INTERVAL = 12
+    INTERVAL = 6
     """Refresh interval in minutes."""
     CREATED_WITH = "api"
     USED_COLS = ["status", "text", "tags", "id", "done"]
@@ -63,11 +63,12 @@ def utc_string(dt: datetime) -> str:
 
 @app.function
 def set_rewards(path: Path, value: int):
+    # sourcery skip: simplify-division
     text = path.read_text(encoding="utf-8")
     for k, v in {
         "rewards": value,
-        "reward_hours": value // 60,
-        "reward_minutes": value % 60,
+        "reward_hours": int(value / 120),
+        "reward_minutes": int((value % 120) / 2),
     }.items():
         text = sub(
             pattern=rf"^{k}: \d+$", repl=f"{k}: {v}", string=text, flags=MULTILINE
@@ -78,7 +79,7 @@ def set_rewards(path: Path, value: int):
 @app.class_definition
 class Rewards(BaseModel):
     count: Annotated[int, Field(alias="rewards")]
-    bonus_ratio: Annotated[int, Field(alias="reward_bonus_ratio")]
+    bonus_rewards: Annotated[int, Field(alias="bonus_rewards")]
     earning_ratio: Annotated[int, Field(alias="reward_earning_ratio")]
 
 
@@ -132,12 +133,12 @@ def _(doing, now, tasks):
         )
         - set(loads(done_path.read_text(encoding="utf-8")).get(today.isoformat()) or [])
     )
-    rewards_during_interval = rewards.bonus_ratio * tasks_done_in_interval + (
+    rewards_during_interval = rewards.bonus_rewards * tasks_done_in_interval + (
         0
         if doing["tags"].str.contains("#break").any() or doing.empty
-        else -INTERVAL
+        else -2 * INTERVAL
         if doing["tags"].str.contains("#reward").any()
-        else INTERVAL // rewards.earning_ratio
+        else int(2 * INTERVAL / rewards.earning_ratio)
     )
     done_path.write_text(encoding="utf-8", data=dumps({today.isoformat(): done}))
     set_rewards(plan_path, rewards.count + rewards_during_interval)
