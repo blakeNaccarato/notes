@@ -6,7 +6,7 @@ from io import StringIO
 from json import loads
 from pathlib import Path
 from re import sub
-from subprocess import run
+from subprocess import CalledProcessError, Popen, run
 
 from pandas import CategoricalDtype, DataFrame, NaT, Series, col, read_csv, to_timedelta
 from stamina import retry
@@ -76,21 +76,38 @@ def update_task(row: Series, data: dict[str, Path]) -> Series:
     return row
 
 
+class NoObsidianError(CalledProcessError):
+    pass
+
+
 class NoTasksError(Exception):
     pass
 
 
-@retry(on=NoTasksError)
+@retry(on=(NoObsidianError, NoTasksError))
 def get_tasks_csv() -> str:
-    if not (
-        result := run(
-            args=["obsidian", "tasks", "format=csv"],  # ruff: ignore[start-process-with-partial-path]
-            capture_output=True,
-            check=True,
-            encoding="utf-8",
-        ).stdout.strip()
-    ):
-        raise NoTasksError("No tasks")
+    try:
+        if not (
+            result := run(
+                args=["Obsidian.com", "tasks", "format=csv"],  # ruff: ignore[start-process-with-partial-path]
+                capture_output=True,
+                check=True,
+                encoding="utf-8",
+            ).stdout.strip()
+        ) or result.startswith('Error: Command "tasks" not found.'):
+            raise NoTasksError("No tasks")
+    except CalledProcessError as err:
+        if (
+            err.stderr
+            == "The CLI is unable to find Obsidian. Please make sure Obsidian is running and try again.\n"
+        ):
+            Popen(args=["obsidian.exe"])  # ruff: ignore[start-process-with-partial-path]
+            raise NoObsidianError(
+                returncode=err.returncode,
+                cmd=err.cmd,
+                output=err.output,
+                stderr=err.stderr,
+            ) from err
     return result
 
 
@@ -113,6 +130,9 @@ def get_tasks(data: dict[str, Path]) -> DataFrame:
             priorities,
             strict=True,
         )
+    )
+    foo = read_csv(
+        StringIO(get_tasks_csv()), header=None, names=["status", "text", "path", "line"]
     )
     return DataFrame(
         columns=[

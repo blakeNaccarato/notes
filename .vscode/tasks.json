@@ -131,7 +131,7 @@
       "runOptions": { "runOn": "folderOpen" },
       "presentation": { "group": "background", "reveal": "never" },
       "icon": { "id": "check" },
-      "command": "./j.ps1 tool-ruff --watch --output-format github",
+      "command": "./j.ps1 tool-ruff --watch --no-fix --output-format github",
       "isBackground": true,
       "problemMatcher": [
         {
