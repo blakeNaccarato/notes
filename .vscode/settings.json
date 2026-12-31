@@ -97,8 +97,8 @@
     "source.unusedImports": "never"
   },
   "notebook.codeActionsOnSave": {
-    "source.fixAll.ruff": "never", //! Setting this leads to unexpected behavior
-    "source.organizeImports.ruff": "never", //! Setting this leads to unexpected behavior
+    // "source.fixAll.ruff": "never", //! Setting this leads to unexpected behavior
+    // "source.organizeImports.ruff": "never", //! Setting this leads to unexpected behavior
     "notebook.source.fixAll.ruff": "never", //! Set this instead
     "notebook.source.organizeImports.ruff": "never", //! Set this instead
     "source.fixAll.eslint": "explicit",
