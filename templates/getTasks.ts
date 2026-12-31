@@ -7,7 +7,7 @@ import type { App } from "./types";
  * @param showTree showTree
  * @param showId showId
  */
-export default (id: string): string => {
+export default (id: string, priority: string = ""): string => {
   const tp = (app as App).plugins.getPlugin("templater-obsidian").templater
     .current_functions_object;
   const dv = (app as App).plugins.getPlugin("dataview").api;
@@ -24,5 +24,6 @@ hide id
 hide tags
 hide task count
 not done
-filter by function [${planned.map((id) => `'${id}'`)}].includes(task.id)`);
+filter by function [${planned.map((id) => `'${id}'`)}].includes(task.id)
+${priority ? "priority is ${priority}" : ""}`);
 };
