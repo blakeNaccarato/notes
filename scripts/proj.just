@@ -30,15 +30,6 @@ default:
 notes-pipeline *args='--help':
   {{notes_pipeline}} {{args}}
 
-# 📒 Generate Toggl package
-[script, group('📒 Notes')]
-generate-toggl arg='':
-  {{script_pre}}
-  $Level = '{{arg}}' -eq '--verbose' ? 'INFO' : 'WARN'
-  $Env:JAVA_TOOL_OPTIONS = "-Dlogback.configurationFile=packages/toggl/logback.xml  -Dlog.level=$Level"
-  (npx openapi-generator-cli generate --openapitools 'packages/toggl/openapitools.json' 2>&1) -replace '^\[.*?\.json\]\s*', '' |
-    Set-Content -Path 'logs/toggl-generate.log'
-
 # 📒 Run NPM build
 [group('📒 Notes')]
 npm-build:

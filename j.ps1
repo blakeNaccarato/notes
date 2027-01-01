@@ -40,8 +40,8 @@ function Invoke-Just {
         #? Otherwise sync the full environment
         $Environ = Merge-Envs ($Environ, (Get-Env ($CI ? 'ci' : 'contrib')))
         $Environ | Sync-Env
-        #? Install YAML parser in CI if missing, sync uv in contrib environment
-        if ($CI) { & $Uvx @Just --justfile 'scripts/inst.just' 'powershell-yaml' }
+        #? Install YAML parser and Toggl in CI, sync uv in contrib environment
+        if ($CI) { & $Uvx @Just --justfile 'scripts/inst.just' 'powershell-yaml' 'toggl' }
         else { Sync-Uv $Environ['UV_VERSION'] }
         #? Parse template answers YAML data, merge into environment, and sync
         Merge-Envs ((Get-Env 'answers'), $Environ) | Sync-Env

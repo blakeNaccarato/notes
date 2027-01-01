@@ -83,6 +83,13 @@ all: code git gh pwsh powershell-yaml wt
 [windows, group('🌐 Install')]
 all: code git gh pwsh powershell-yaml wt
 
+# ⏱️ Install Toggl package
+[group('🌐 Install')]
+toggl arg='':
+  $Level = '{{arg}}' -eq '--verbose' ? 'INFO' : 'WARN'; \
+  $Env:JAVA_TOOL_OPTIONS = "-Dlogback.configurationFile=packages/toggl/logback.xml  -Dlog.level=$Level"; \
+  (npx '@openapitools/openapi-generator-cli' generate --openapitools 'packages/toggl/openapitools.json' 2>&1) -replace '^\[.*?\.json\]\s*', ''
+
 # 🌐 Install VSCode
 [group('🌐 Install')]
 code:
