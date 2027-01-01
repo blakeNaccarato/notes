@@ -10,6 +10,13 @@ import type { App } from "./types";
 export default (id: string, priority: string = ""): string => {
   const tp = (app as App).plugins.getPlugin("templater-obsidian").templater
     .current_functions_object;
+  const priorities: Record<string, string> = {
+    highest: "high",
+    high: "medium",
+    medium: "low",
+    low: "lowest",
+    lowest: "highest",
+  };
   const dv = (app as App).plugins.getPlugin("dataview").api;
   const { tasks } = dv.pages('"__plan/plans.md"')?.[0]?.file ?? {};
   if (!tasks) throw new Error("No tasks found");
@@ -23,7 +30,7 @@ view columns by priority
 hide id
 hide tags
 hide task count
-not done
+NOT done
 filter by function [${planned.map((id) => `'${id}'`)}].includes(task.id)
-${priority ? "priority is ${priority}" : ""}`);
+${priority ? `(priority is ${priority}) OR (priority is ${priorities[priority]})` : ""}`);
 };
