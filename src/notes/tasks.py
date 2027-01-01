@@ -1,12 +1,14 @@
 """Tasks."""
 
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
 from datetime import date, datetime
 from io import StringIO
 from json import loads
 from pathlib import Path
 from re import sub
 from subprocess import CalledProcessError, Popen, run
+from typing import Any
 
 from pandas import CategoricalDtype, DataFrame, NaT, Series, col, read_csv, to_timedelta
 from stamina import retry
@@ -63,17 +65,6 @@ def compute_last_planned(df: DataFrame) -> Series:
         .fillna(NaT),
         unit="D",
     )
-
-
-def update_task(row: Series, data: dict[str, Path]) -> Series:
-    q = row.to_dict()
-    path = data["personal"] / q["path"]
-    lines = path.read_text(encoding="utf-8").splitlines(True)
-    lines[q["line"] - 1] = sub(
-        rf"\s+{q['priority']}", q["new_priority"], lines[q["line"] - 1]
-    )
-    path.write_text("".join(lines), encoding="utf-8")
-    return row
 
 
 class NoObsidianError(CalledProcessError):
@@ -197,26 +188,66 @@ def get_tasks(data: dict[str, Path]) -> DataFrame:
     )
 
 
-def demote_task(row: Series, data: dict[str, Path]) -> Series:
-    task = row.to_dict()
-    path = data["personal"] / task["path"]
-    lines = path.read_text(encoding="utf-8").splitlines(True)
-    lines[task["line"] - 1] = sub(
-        rf"- \[{task['status']}\]", "- #task", lines[task["line"] - 1]
-    )
-    path.write_text("".join(lines), encoding="utf-8")
-    return row
-
-
 def get_parent(row: Series, data: dict[str, Path]) -> str:
     task = row.to_dict()
-    path = data["personal"] / task["path"]
-    lines = path.read_text(encoding="utf-8").splitlines(True)
     return next(
         (
             line[2:-1]
-            for line in lines[task["line"] - 1 : 0 : -1]
+            for line in get_lines(data["personal"] / task["path"])[
+                get_task_line(task) : 0 : -1
+            ]
             if line.startswith("-")
         ),
         "",
     )
+
+
+def demote_task(row: Series, data: dict[str, Path]) -> Series:
+    update_task(
+        task=(task := row.to_dict()),
+        data=data,
+        pattern=rf"- \[{task['status']}\]",
+        repl="- #task",
+    )
+    return row
+
+
+def dereference_task(row: Series, data: dict[str, Path]) -> Series:
+    update_task(task=row.to_dict(), data=data, pattern=r"🆔.+$")
+    return row
+
+
+def reprioritize_task(row: Series, data: dict[str, Path]) -> Series:
+    update_task(
+        task=(task := row.to_dict()),
+        data=data,
+        pattern=rf"\s+{task['priority']}",
+        repl=task["new_priority"],
+    )
+    return row
+
+
+def update_task(
+    task: dict[str, Any], data: dict[str, Path], pattern: str, repl: str = ""
+):
+    task_line = get_task_line(task)
+    with update_lines(data["personal"] / task["path"]) as lines:
+        lines[task_line] = sub(pattern=pattern, repl=repl, string=lines[task_line])
+
+
+def get_task_line(task: dict[str, Any]):
+    """Get zero-indexed task line suitable for slicing e.g. text.splitlines()."""
+    return task["line"] - 1
+
+
+@contextmanager
+def update_lines(path: Path) -> Generator[list[str]]:
+    """Update lines of a file."""
+    lines = get_lines(path)
+    yield lines  # ruff: ignore[fallible-context-manager] # NB: We don't want to unconditionally write back to the file
+    path.write_text(encoding="utf-8", data="".join(lines))
+
+
+def get_lines(path: Path) -> list[str]:
+    """Get lines of a file."""
+    return path.read_text(encoding="utf-8").splitlines(True)

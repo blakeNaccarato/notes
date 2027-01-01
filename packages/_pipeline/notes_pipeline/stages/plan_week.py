@@ -15,7 +15,13 @@ with app.setup:
     from pandas import DateOffset, Timestamp, col
 
     from notes.mo import disp, disp_row, items, tables
-    from notes.tasks import demote_task, get_parent, get_tasks, update_task
+    from notes.tasks import (
+        demote_task,
+        dereference_task,
+        get_parent,
+        get_tasks,
+        reprioritize_task,
+    )
     from notes.times import get_now
     from notes_pipeline.data import get_data
 
@@ -70,6 +76,58 @@ def _():
     tasks = get_tasks(data)[USED_COLS]
     disp(disp_row(refresh, mo.md("## Tasks")), *tables(tasks=tasks))
     return (tasks,)
+
+
+@app.cell
+def _(default_task_edit_limit, tasks):
+    is_referenced = col("id").isin(
+        set(tasks["deps"].dropna().str.split(",").explode().tolist())
+    )
+    unreferenced_tasks = tasks[col("id").notna() & ~is_referenced]
+    number_of_tasks_to_dereference = mo.ui.number(
+        label="Tasks to dereference: ",
+        value=default_task_edit_limit.value,
+        start=-1,
+        step=1,
+        stop=100,
+    )
+    return number_of_tasks_to_dereference, unreferenced_tasks
+
+
+@app.cell
+def _(number_of_tasks_to_dereference, unreferenced_tasks):
+    tasks_to_dereference = (
+        unreferenced_tasks.head(number_of_tasks_to_dereference.value)
+        if number_of_tasks_to_dereference.value
+        else unreferenced_tasks
+    )
+    dereference_tasks = mo.ui.button(
+        disabled=True,  # TODO: Don't de-reference tasks until we know whether they're referenced in time tracking logs, or in log list entries in Obsidian notes
+        label="Dereference",
+        kind="danger",
+        on_click=lambda _value: tasks_to_dereference.apply(
+            dereference_task, axis="columns"
+        ),
+    )
+    return dereference_tasks, tasks_to_dereference
+
+
+@app.cell
+def _(
+    dereference_tasks,
+    number_of_tasks_to_dereference,
+    tasks_to_dereference,
+    unreferenced_tasks,
+):
+    disp(
+        disp_row(refresh, mo.md("## Tasks to dereference")),
+        disp_row(number_of_tasks_to_dereference, dereference_tasks),
+        *tables(
+            tasks_to_dereference=tasks_to_dereference,
+            unreferenced_tasks=unreferenced_tasks,
+        ),
+    )
+    return
 
 
 @app.cell
@@ -241,7 +299,7 @@ def _(active_plans):
             ),
             encoding="utf-8",
         )
-        to_reset.apply(update_task, axis="columns")
+        to_reset.apply(reprioritize_task, axis="columns")
 
     reset_plans = mo.ui.button(
         label="Reset plans", kind="danger", on_click=lambda _value: _reset_plans()
