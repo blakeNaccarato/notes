@@ -49,22 +49,22 @@ with app.setup:
         "last_planned",
         "new_priority",
     ]
-
     load_dotenv()
     data = get_data(Path.cwd())
     refresh = mo.ui.refresh(default_interval=f"{INTERVAL} min")
     toggl = Toggl(environ["TOGGL_TOKEN"])
-    _now = get_now() + timedelta(minutes=3)
-    delta = timedelta(minutes=(INTERVAL - (_now.minute + 1) % 6), seconds=60 - _now.second)
+    _now = get_now()
+    delta = timedelta(
+        minutes=(INTERVAL - (_now.minute + 1) % 6), seconds=60 - _now.second
+    )
     get_tasks(data)  # Attempt to get tasks ahead of time to open Obsidian if needed
+    sleep(delta.total_seconds())
 
     disp(
         mo.md("# Track time"),
         f"Tracking started {(_now + delta).astimezone().isoformat(timespec='minutes')}",
         mo.json(data),
     )
-
-    sleep(delta.total_seconds())
 
 
 @app.function
@@ -116,7 +116,9 @@ def _():
 
 @app.cell
 def _(tasks):
-    doing = tasks.loc[col("status").isin({"/", "d"}) & ~col("tags").str.contains(r"#hide")]
+    doing = tasks.loc[
+        col("status").isin({"/", "d"}) & ~col("tags").str.contains(r"#hide")
+    ]
     disp(mo.md("## Doing"), doing)
     return (doing,)
 
@@ -178,7 +180,9 @@ def _(doing, now, workspace_id):
             workspace_id, current_time_entry.id
         )
     if (
-        current_time_entry and description and description != current_time_entry.description
+        current_time_entry
+        and description
+        and description != current_time_entry.description
     ) or (not current_time_entry and description):
         output = mo.md("Changed task")
         toggl.time_entries.post_workspace_time_entries_sync(
