@@ -354,6 +354,7 @@ def _(active_plans, related_tasks):
         + "".join(
             active_plans[~col("text").str.contains("Ω") & (col("day") != "This week")]
             .set_index("day")[["entry"]]
+            .sort_values("entry")
             .groupby("day")
             .agg(
                 lambda ser: (
