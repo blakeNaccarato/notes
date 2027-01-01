@@ -535,6 +535,7 @@ def set_toggl_pomodoro(mode: Mode) -> None:
     click_mouse(*desktop_confirm)
 
 
+DEFAULT_DISPLAY = ((0, 0),)
 DISPLAYS: dict[tuple[tuple[int, int], ...], dict[str, int]] = {
     ((1920, 1334),): {
         "desktop_centered_button_x": 316,
@@ -550,7 +551,7 @@ DISPLAYS: dict[tuple[tuple[int, int], ...], dict[str, int]] = {
         "desktop_confirm_x": 204,
         "desktop_confirm_y": 402,
     },
-    ((0, 0),): {
+    DEFAULT_DISPLAY: {
         "desktop_centered_button_x": -1560,
         "desktop_upper_button_y": 445,
         "desktop_lower_button_y": 480,
@@ -575,6 +576,9 @@ SHORT_SLEEP = 0.5
 
 def get_displays() -> tuple[tuple[int, int], ...]:
     """Get display resolution signature using Sunshine logs."""
+    sunshine_log = Path("C:/Program Files/Sunshine/config/sunshine.log")
+    if not sunshine_log.exists():
+        return DEFAULT_DISPLAY
     string = Path("C:/Program Files/Sunshine/config/sunshine.log").read_text(
         encoding="utf-8"
     )
@@ -592,7 +596,7 @@ def get_displays() -> tuple[tuple[int, int], ...]:
     connect_count = sum(connections.values())
     disconnect_count = len(connections) - connect_count
     if disconnect_count == connect_count:
-        return ((0, 0),)
+        return DEFAULT_DISPLAY
     width, height = last(
         (m["width"], m["height"])
         for m in finditer(
