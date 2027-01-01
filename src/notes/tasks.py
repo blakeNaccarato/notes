@@ -131,9 +131,6 @@ def get_tasks(data: dict[str, Path]) -> DataFrame:
             strict=True,
         )
     )
-    foo = read_csv(
-        StringIO(get_tasks_csv()), header=None, names=["status", "text", "path", "line"]
-    )
     return DataFrame(
         columns=[
             "status",
